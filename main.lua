@@ -1,18 +1,24 @@
--- main.lua: LÖVE2D のエントリーポイント。ゲーム全体の初期化・更新・入力・描画を現在のシーンへ橋渡しする責務。
+
+-- main.lua
+-- LÖVE2D のエントリーポイント。
+-- 現在のシーンへ更新・入力・描画を受け渡す。
+
+local scene = require("core.scene")
 local dungeon = require("dungeon.base")
 
 function love.load()
-    dungeon.load()
+    assert(scene.setCurrent(dungeon))
+    scene.load()
 end
 
 function love.update(dt)
-    dungeon.update(dt)
+    scene.update(dt)
 end
 
 function love.keypressed(key)
-    dungeon.keypressed(key)
+    scene.keypressed(key)
 end
 
 function love.draw()
-    dungeon.draw()
+    scene.draw()
 end
