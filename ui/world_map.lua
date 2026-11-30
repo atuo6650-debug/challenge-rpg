@@ -56,7 +56,7 @@ local function drawBases(originX, originY)
         local x = originX + (base.x - 1) * TILE_SIZE
         local y = originY + (base.y - 1) * TILE_SIZE
 
-        love.graphics.setColor(0.20, 0.65, 0.95, 1)
+        love.graphics.setColor(0.70, 0.35, 0.85, 1)
 
         love.graphics.rectangle(
             "fill",
@@ -76,6 +76,22 @@ local function drawBases(originX, originY)
             "center"
         )
     end
+end
+
+-- プレイヤーを描画する
+-- ダンジョンと同じ青色・タイルサイズを使用する。
+local function drawPlayer(originX, originY)
+    local position = world.getPlayerPosition()
+
+    love.graphics.setColor(0.15, 0.45, 0.95, 1)
+
+    love.graphics.rectangle(
+        "fill",
+        originX + (position.x - 1) * TILE_SIZE,
+        originY + (position.y - 1) * TILE_SIZE,
+        TILE_SIZE - 1,
+        TILE_SIZE - 1
+    )
 end
 
 -- ラストダンジョンを描画する
@@ -214,7 +230,8 @@ function M.draw(originX, originY)
     drawFinalDungeon(originX, originY)
     drawNormalDungeons(originX, originY)
     drawBlockedAreas(originX, originY)
-
+    drawPlayer(originX, originY)
+  
     love.graphics.setColor(1, 1, 1, 1)
 end
 

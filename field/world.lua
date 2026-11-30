@@ -388,4 +388,45 @@ function M.movePlayer(dx, dy)
     return true, seconds
 end
 
+
+-- ワールドマップのシーン機能
+
+-- シーン開始時の処理
+function M.load()
+    -- 現在のプレイヤー座標を維持する。
+end
+
+-- シーン更新処理
+-- ワールドマップは入力による移動で時間が進むため、
+-- 現実時間 dt による更新は行わない。
+function M.update(dt)
+end
+
+-- キー入力によるプレイヤー移動
+function M.keypressed(key)
+    local dx = 0
+    local dy = 0
+
+    if key == "up" or key == "w" then
+        dy = -1
+    elseif key == "down" or key == "s" then
+        dy = 1
+    elseif key == "left" or key == "a" then
+        dx = -1
+    elseif key == "right" or key == "d" then
+        dx = 1
+    else
+        return false
+    end
+
+    return M.movePlayer(dx, dy)
+end
+
+-- ワールドマップの描画
+-- 描画処理は ui/world_map.lua に任せる。
+function M.draw()
+    local worldMapUi = require("ui.world_map")
+    worldMapUi.draw(0, 0)
+end
+
 return M
