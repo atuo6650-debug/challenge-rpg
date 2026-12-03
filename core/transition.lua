@@ -5,7 +5,7 @@
 -- 責務:
 -- ・進行方向にある隣接対象の検索
 -- ・進入先の管理
--- ・進入時に記録した退出先座標の保持
+-- ・退出先シーンと座標の保持
 -- ・退出先が複数ある場合の選択
 --
 -- 注意:
@@ -35,6 +35,47 @@ local function copyPosition(position)
     }
 end
 
+-- 退出先候補を検証してコピーする
+--
+-- options:
+-- {
+--     {
+--         sceneId = "world",
+--         position = {x = 15, y = 8},
+--         targetId = "dungeon_1"
+--     }
+-- }
+local function copyExitOptions(options)
+    if type(options) ~= "table" or #options == 0 then
+        return nil, "invalid_exit_options"
+    end
+
+    local copiedOptions = {}
+
+    for _, option in ipairs(options) do
+        if type(option) ~= "table"
+            or type(option.sceneId) ~= "string"
+            or option.sceneId == ""
+            or not isValidPosition(option.position) then
+            return nil, "invalid_exit_option"
+        end
+
+        if option.targetId ~= nil
+            and (type(option.targetId) ~= "string"
+                or option.targetId == "") then
+            return nil, "invalid_exit_target_id"
+        end
+
+        table.insert(copiedOptions, {
+            sceneId = option.sceneId,
+            position = copyPosition(option.position),
+            targetId = option.targetId
+        })
+    end
+
+    return copiedOptions
+end
+
 -- プレイヤーが向かっている隣接タイルにある対象を探す。
 --
 -- playerX, playerY: プレイヤーの現在座標
@@ -59,7 +100,6 @@ function M.findAdjacentTarget(playerX, playerY, dx, dy, targets)
         return nil
     end
 
- 
     -- 上下左右の1タイル移動だけを許可する。
     if (dx ~= -1 and dx ~= 0 and dx ~= 1)
         or (dy ~= -1 and dy ~= 0 and dy ~= 1) then
@@ -69,7 +109,6 @@ function M.findAdjacentTarget(playerX, playerY, dx, dy, targets)
     if math.abs(dx) + math.abs(dy) ~= 1 then
         return nil
     end
-
 
     local targetX = playerX + dx
     local targetY = playerY + dy
@@ -106,12 +145,12 @@ end
 -- 施設などへの進入情報を登録する。
 --
 -- targetId: 進入対象のID
--- destinationId: 進入先を識別するID
--- returnPositions: フィールド上の退出先座標一覧
+-- destinationId: 進入先シーンのID
+-- returnOptions: 退出先候補一覧
 --
 -- 成功: true
 -- 失敗: false, 理由
-function M.begin(targetId, destinationId, returnPositions)
+function M.begin(targetId, destinationId, returnOptions)
     if currentTransition then
         return false, "transition_already_active"
     end
@@ -121,25 +160,16 @@ function M.begin(targetId, destinationId, returnPositions)
         return false, "invalid_destination"
     end
 
-    if type(returnPositions) ~= "table"
-        or #returnPositions == 0 then
-        return false, "invalid_return_positions"
-    end
+    local copiedOptions, err = copyExitOptions(returnOptions)
 
-    local copiedPositions = {}
-
-    for _, position in ipairs(returnPositions) do
-        if not isValidPosition(position) then
-            return false, "invalid_return_position"
-        end
-
-        table.insert(copiedPositions, copyPosition(position))
+    if not copiedOptions then
+        return false, err
     end
 
     currentTransition = {
         targetId = targetId,
         destinationId = destinationId,
-        returnPositions = copiedPositions
+        returnOptions = copiedOptions
     }
 
     return true
@@ -150,7 +180,7 @@ function M.isActive()
     return currentTransition ~= nil
 end
 
--- 現在の進入先IDを取得する。
+-- 現在の進入先シーンIDを取得する。
 function M.getDestinationId()
     if not currentTransition then
         return nil
@@ -168,8 +198,8 @@ function M.getTargetId()
     return currentTransition.targetId
 end
 
--- 退出先の候補一覧を取得する。
--- 元の座標データを変更されないよう、コピーを返す。
+-- 退出先候補を取得する。
+-- 元のデータを変更されないよう、コピーを返す。
 function M.getExitOptions()
     if not currentTransition then
         return {}
@@ -177,11 +207,38 @@ function M.getExitOptions()
 
     local result = {}
 
-    for _, position in ipairs(currentTransition.returnPositions) do
-        table.insert(result, copyPosition(position))
+    for _, option in ipairs(currentTransition.returnOptions) do
+        table.insert(result, {
+            sceneId = option.sceneId,
+            position = copyPosition(option.position),
+            targetId = option.targetId
+        })
     end
 
     return result
+end
+
+-- 退出先候補を変更する。
+--
+-- バトル敗退やボス撃破など、
+-- 状況に応じて退出先を変更するときに使用する。
+--
+-- 成功: true
+-- 失敗: false, 理由
+function M.setExitOptions(options)
+    if not currentTransition then
+        return false, "no_active_transition"
+    end
+
+    local copiedOptions, err = copyExitOptions(options)
+
+    if not copiedOptions then
+        return false, err
+    end
+
+    currentTransition.returnOptions = copiedOptions
+
+    return true
 end
 
 -- 退出先を確定し、進入情報を解除する。
@@ -191,7 +248,14 @@ end
 --   複数ある場合、選択した番号を指定する。
 --
 -- 成功:
---   true, 退出先座標, 進入先ID, 対象ID
+--   true, 退出先情報, 進入先シーンID, 進入対象ID
+--
+-- 退出先情報:
+--   {
+--       sceneId = "world",
+--       position = {x = 15, y = 8},
+--       targetId = "dungeon_1"
+--   }
 --
 -- 失敗:
 --   false, 理由
@@ -202,11 +266,11 @@ function M.takeExit(index)
         return false, "no_active_transition"
     end
 
-    local positions = currentTransition.returnPositions
+    local options = currentTransition.returnOptions
     local selectedIndex = index
 
     -- 退出先が1か所なら自動選択する。
-    if #positions == 1 and selectedIndex == nil then
+    if #options == 1 and selectedIndex == nil then
         selectedIndex = 1
     end
 
@@ -214,22 +278,32 @@ function M.takeExit(index)
     if type(selectedIndex) ~= "number"
         or selectedIndex ~= math.floor(selectedIndex)
         or selectedIndex < 1
-        or selectedIndex > #positions then
+        or selectedIndex > #options then
         return false, "invalid_exit_selection"
     end
 
-    local position = copyPosition(positions[selectedIndex])
+    local selectedOption = options[selectedIndex]
+
+    local result = {
+        sceneId = selectedOption.sceneId,
+        position = copyPosition(selectedOption.position),
+        targetId = selectedOption.targetId
+    }
+
     local destinationId = currentTransition.destinationId
     local targetId = currentTransition.targetId
 
-    -- 退出情報を解除する。
-    currentTransition = nil
+    local destinationId = currentTransition.destinationId
+    local targetId = currentTransition.targetId
 
-    return true, position, destinationId, targetId
+    -- 退出情報はシーン切り替え成功後に解除する。
+    return true, result, destinationId, targetId
+end
+
+    return true, result, destinationId, targetId
 end
 
 -- 進入情報を破棄する。
--- 退出せずに進入状態を解除する必要がある場合に使用する。
 function M.clear()
     currentTransition = nil
 end

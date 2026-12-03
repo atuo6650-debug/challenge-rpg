@@ -7,8 +7,8 @@ local scene = require("core.scene")
 local dungeon = require("dungeon.base")
 
 function love.load()
-    assert(scene.setCurrent(dungeon))
-    scene.load()
+    assert(scene.register("dungeon", dungeon))
+    assert(scene.change("dungeon"))
 end
 
 function love.update(dt)
