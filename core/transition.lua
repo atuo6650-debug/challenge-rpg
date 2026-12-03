@@ -241,7 +241,7 @@ function M.setExitOptions(options)
     return true
 end
 
--- 退出先を確定し、進入情報を解除する。
+-- 退出先を選択する。
 --
 -- index:
 --   退出先が1か所の場合、省略可能（自動選択）。
@@ -250,17 +250,11 @@ end
 -- 成功:
 --   true, 退出先情報, 進入先シーンID, 進入対象ID
 --
--- 退出先情報:
---   {
---       sceneId = "world",
---       position = {x = 15, y = 8},
---       targetId = "dungeon_1"
---   }
---
 -- 失敗:
 --   false, 理由
 --
--- 世界時間は進めない。
+-- 選択しただけでは進入情報を解除しない。
+-- シーン切り替え成功後に呼び出し側が clear() する。
 function M.takeExit(index)
     if not currentTransition then
         return false, "no_active_transition"
@@ -269,12 +263,10 @@ function M.takeExit(index)
     local options = currentTransition.returnOptions
     local selectedIndex = index
 
-    -- 退出先が1か所なら自動選択する。
     if #options == 1 and selectedIndex == nil then
         selectedIndex = 1
     end
 
-    -- 複数ある場合は選択番号が必要。
     if type(selectedIndex) ~= "number"
         or selectedIndex ~= math.floor(selectedIndex)
         or selectedIndex < 1
@@ -292,13 +284,6 @@ function M.takeExit(index)
 
     local destinationId = currentTransition.destinationId
     local targetId = currentTransition.targetId
-
-    local destinationId = currentTransition.destinationId
-    local targetId = currentTransition.targetId
-
-    -- 退出情報はシーン切り替え成功後に解除する。
-    return true, result, destinationId, targetId
-end
 
     return true, result, destinationId, targetId
 end
