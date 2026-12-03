@@ -1,26 +1,75 @@
 
 -- core/scene.lua
--- 現在のシーンを管理し、更新・入力・描画を受け渡す。
+-- シーンの登録・切り替え・更新・入力・描画を管理する。
 
 local M = {}
 
+-- 登録されたシーン
+local scenes = {}
+
 -- 現在のシーン
 local currentScene = nil
+local currentSceneId = nil
 
--- 現在のシーンを設定する。
--- sceneにはload/update/keypressed/drawを持つモジュールを指定する。
+-- シーンをIDで登録する。
+function M.register(id, scene)
+    if type(id) ~= "string" or id == "" then
+        return false, "invalid_scene_id"
+    end
+
+    if type(scene) ~= "table" then
+        return false, "invalid_scene"
+    end
+
+    scenes[id] = scene
+    return true
+end
+
+-- 登録されたシーンを取得する。
+function M.get(id)
+    return scenes[id]
+end
+
+-- 現在のシーンをIDで切り替える。
+function M.change(id, ...)
+    local scene = scenes[id]
+
+    if not scene then
+        return false, "scene_not_found"
+    end
+
+    -- 切り替え先の初期化を先に実行する。
+    if type(scene.load) == "function" then
+        scene.load(...)
+    end
+
+    -- 初期化が正常に終了してから現在のシーンを変更する。
+    currentScene = scene
+    currentSceneId = id
+
+    return true
+end
+
+-- 現在のシーンを直接設定する。
+-- 既存コードとの互換性を維持する。
 function M.setCurrent(scene)
     if type(scene) ~= "table" then
         return false, "invalid_scene"
     end
 
     currentScene = scene
+    currentSceneId = nil
     return true
 end
 
 -- 現在のシーンを取得する。
 function M.getCurrent()
     return currentScene
+end
+
+-- 現在のシーンIDを取得する。
+function M.getCurrentId()
+    return currentSceneId
 end
 
 -- 現在のシーンを初期化する。
