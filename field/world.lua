@@ -6,6 +6,8 @@ local M = {}
 local terrainData = require("data.terrain")
 local dungeonData = require("data.dungeon")
 local fieldTerrain = require("field.terrain")
+local transition = require("core.transition")
+local scene = require("core.scene")
 
 -- マップの大きさ
 M.TILE_SIZE = 18
@@ -85,6 +87,105 @@ function M.inBounds(x, y)
         and y <= M.MAP_HEIGHT
         and x == math.floor(x)
         and y == math.floor(y)
+end
+
+-- ワールドマップ上のダンジョン入口一覧を取得する。
+-- 地形の種類ではなく、配置座標とIDで管理する。
+local function getDungeonTargets()
+    local targets = {}
+
+    for id, placement in pairs(dungeonData.placements or {}) do
+        if type(placement) == "table"
+            and type(placement.x) == "number"
+            and type(placement.y) == "number" then
+
+            table.insert(targets, {
+                id = id,
+                x = placement.x,
+                y = placement.y,
+                width = placement.width or 1,
+                height = placement.height or 1
+            })
+        end
+    end
+
+    return targets
+end
+
+-- 隣接するダンジョンへの進入を試みる。
+-- 成功した場合はシーンを切り替える。
+local function enterDungeon(dx, dy)
+    local target = transition.findAdjacentTarget(
+        playerPosition.x,
+        playerPosition.y,
+        dx,
+        dy,
+        getDungeonTargets()
+    )
+
+    if not target then
+        return false
+    end
+
+    local destinationId
+
+    if target.id == "final" then
+        destinationId = "final_dungeon"
+    else
+        destinationId = "dungeon"
+    end
+
+
+-- 退出時に戻るワールドマップ上の座標を保存する。
+local returnOptions = {}
+
+if target.id == "final" then
+    -- ラストダンジョンの全タイルを退出先候補にする。
+    -- 現在の配置は2×2なので、4つの座標が登録される。
+    for y = target.y, target.y + target.height - 1 do
+        for x = target.x, target.x + target.width - 1 do
+            table.insert(returnOptions, {
+                sceneId = "world",
+                position = {
+                    x = x,
+                    y = y
+                }
+            })
+        end
+    end
+else
+    -- 通常ダンジョンは、従来どおり入場時の座標に戻る。
+    returnOptions = {
+        {
+            sceneId = "world",
+            position = {
+                x = playerPosition.x,
+                y = playerPosition.y
+            }
+        }
+    }
+end
+
+
+    local success = transition.begin(
+        target.id,
+        destinationId,
+        returnOptions
+    )
+
+    if not success then
+        return false
+    end
+
+    -- 施設に応じたシーンへ切り替える。
+    success = scene.change(destinationId, target.id)
+
+    if not success then
+        transition.clear()
+        return false
+    end
+
+    return true
 end
 
 -- 拠点をIDから取得する
@@ -392,8 +493,13 @@ end
 -- ワールドマップのシーン機能
 
 -- シーン開始時の処理
-function M.load()
-    -- 現在のプレイヤー座標を維持する。
+-- 退出時に渡された座標があれば、その座標に戻る。
+function M.load(position)
+    if type(position) == "table"
+        and M.inBounds(position.x, position.y) then
+        playerPosition.x = position.x
+        playerPosition.y = position.y
+    end
 end
 
 -- シーン更新処理
@@ -402,7 +508,7 @@ end
 function M.update(dt)
 end
 
--- キー入力によるプレイヤー移動
+-- キー入力によるプレイヤー移動と施設進入
 function M.keypressed(key)
     local dx = 0
     local dy = 0
@@ -419,8 +525,16 @@ function M.keypressed(key)
         return false
     end
 
+    -- 先に隣接施設を確認する。
+    -- 施設の座標は通常地形ではないため、移動処理より先に判定する。
+    if enterDungeon(dx, dy) then
+        return true
+    end
+
+    -- 施設がなければ通常のワールドマップ移動を行う。
     return M.movePlayer(dx, dy)
 end
+
 
 -- ワールドマップの描画
 -- 描画処理は ui/world_map.lua に任せる。

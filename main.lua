@@ -4,11 +4,17 @@
 -- 現在のシーンへ更新・入力・描画を受け渡す。
 
 local scene = require("core.scene")
+
+local world = require("field.world")
 local dungeon = require("dungeon.base")
+local finalDungeon = require("dungeon.dungeon_final")
 
 function love.load()
+    assert(scene.register("world", world))
     assert(scene.register("dungeon", dungeon))
-    assert(scene.change("dungeon"))
+    assert(scene.register("final_dungeon", finalDungeon))
+
+    assert(scene.change("world"))
 end
 
 function love.update(dt)
