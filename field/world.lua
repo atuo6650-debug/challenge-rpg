@@ -135,8 +135,27 @@ local function enterDungeon(dx, dy)
         destinationId = "dungeon"
     end
 
-    -- 退出時に戻るワールドマップ上の座標を保存する。
-    local returnOptions = {
+
+-- 退出時に戻るワールドマップ上の座標を保存する。
+local returnOptions = {}
+
+if target.id == "final" then
+    -- ラストダンジョンの全タイルを退出先候補にする。
+    -- 現在の配置は2×2なので、4つの座標が登録される。
+    for y = target.y, target.y + target.height - 1 do
+        for x = target.x, target.x + target.width - 1 do
+            table.insert(returnOptions, {
+                sceneId = "world",
+                position = {
+                    x = x,
+                    y = y
+                }
+            })
+        end
+    end
+else
+    -- 通常ダンジョンは、従来どおり入場時の座標に戻る。
+    returnOptions = {
         {
             sceneId = "world",
             position = {
@@ -145,6 +164,8 @@ local function enterDungeon(dx, dy)
             }
         }
     }
+end
+
 
     local success = transition.begin(
         target.id,
