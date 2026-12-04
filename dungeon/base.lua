@@ -6,6 +6,8 @@ local fieldUi = require("ui.field_ui")
 local town = require("town.town")
 local state = require("core.state")
 local time = require("core.time")
+local transition = require("core.transition")
+local scene = require("core.scene")
 
 local M = {}
 
@@ -24,6 +26,7 @@ local currentDistrict = "grass"
 local entrancePosition = nil
 local stairsPosition = nil
 local currentFloor = 1
+local currentDungeonId = nil
 
 -- 戦闘中の共通tick管理
 local tickAccumulator = 0
@@ -275,7 +278,34 @@ local function checkEncounter()
     return false
 end
 
-function M.load()
+-- ワールドマップへ戻る。
+-- transitionに保存された退出先情報を利用する。
+local function returnToWorldMap()
+    local success, exitOption = transition.takeExit()
+
+    if not success then
+        return false
+    end
+
+    -- 退出先シーンへ切り替える。
+    -- positionはワールドマップへ渡される。
+    success = scene.change(
+        exitOption.sceneId,
+        exitOption.position
+    )
+
+    -- シーン切り替えが成功した場合だけ進入情報を解除する。
+    if success then
+        transition.clear()
+        return true
+    end
+
+    return false
+end
+
+function M.load(targetId)
+    currentDungeonId = targetId
+
     math.randomseed(os.time())
     currentFloor = 1
     tickAccumulator = 0
@@ -290,14 +320,26 @@ function M.load()
     placeStairs()
     createDungeonEnemies()
     fieldUi.configure({
-        {label = "拠点へ戻る", execute = function()
+    {
+        label = "拠点へ戻る",
+        execute = function()
             town.returnToTown(currentDistrict, player.unit)
             mode = "town"
-        end},
-        {label = "ダンジョン入口へ戻る", execute = function()
+        end
+    },
+    {
+        label = "ダンジョン入口へ戻る",
+        execute = function()
             M.returnToEntrance()
-        end}
-    })
+        end
+    },
+    {
+        label = "ワールドマップへ戻る",
+        execute = function()
+            returnToWorldMap()
+        end
+    }
+})
     mode = "dungeon"
 end
 
