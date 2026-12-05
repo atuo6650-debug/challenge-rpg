@@ -23,7 +23,6 @@ local player = nil
 local dungeonEnemies = {}
 local mode = "dungeon"
 local currentDistrict = "grass"
-local entrancePosition = nil
 local stairsPosition = nil
 local currentFloor = 1
 local currentDungeonId = nil
@@ -249,7 +248,6 @@ local function descendStairs()
     currentFloor = currentFloor + 1
     generateMap()
     local px, py = centerOf(rooms[1])
-    entrancePosition = {x = px, y = py}
     player.x, player.y = px, py
     player.district = currentDistrict
     placeStairs()
@@ -314,32 +312,27 @@ function M.load(targetId)
     pendingBattleEnemy = nil
     generateMap()
     local px, py = centerOf(rooms[1])
-    entrancePosition = {x = px, y = py}
     player = {x = px, y = py, district = currentDistrict, unit = battle.createUnit(enemies.hero)}
     status.clearStatusGauges(player.unit)
     placeStairs()
     createDungeonEnemies()
+    
     fieldUi.configure({
-    {
-        label = "拠点へ戻る",
-        execute = function()
-            town.returnToTown(currentDistrict, player.unit)
-            mode = "town"
-        end
-    },
-    {
-        label = "ダンジョン入口へ戻る",
-        execute = function()
-            M.returnToEntrance()
-        end
-    },
-    {
-        label = "ワールドマップへ戻る",
-        execute = function()
-            returnToWorldMap()
-        end
-    }
-})
+        {
+            label = "拠点へ戻る",
+            execute = function()
+                fieldUi.close()
+                scene.change("town", currentDistrict, player.unit)
+            end
+        },
+        {
+            label = "ワールドマップへ戻る",
+            execute = function()
+                returnToWorldMap()
+            end
+        }
+    })
+
     mode = "dungeon"
 end
 
@@ -388,9 +381,6 @@ end
 
 function M.keypressed(key)
     if mode == "town" then
-        if key == "return" or key == "kpenter" then
-            M.returnToEntrance()
-        end
         return
     end
     if mode ~= "dungeon" then return end
@@ -451,16 +441,6 @@ function M.draw()
     love.graphics.print("Dungeon F" .. currentFloor .. ": arrow/WASD move, green stairs descends", 10, mapHeight * TILE_SIZE + 8)
     love.graphics.print("Sight range: " .. sightRange .. " tiles", 10, mapHeight * TILE_SIZE + 24)
     fieldUi.draw(player.unit, state.worldTime.totalSeconds)
-end
-
-function M.returnToEntrance()
-    if player and entrancePosition then
-        player.x = entrancePosition.x
-        player.y = entrancePosition.y
-        status.clearStatusGauges(player.unit)
-    end
-    fieldUi.close()
-    mode = "dungeon"
 end
 
 M.aiTypes = aiTypes
