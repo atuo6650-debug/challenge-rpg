@@ -380,9 +380,9 @@ function M.update(dt)
 end
 
 function M.keypressed(key)
-        if mode == "town" then
+    if mode == "town" then
         return
-  end
+    end
     if mode ~= "dungeon" then return end
     if key == "escape" or key == "m" then
         fieldUi.toggle()
