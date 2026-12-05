@@ -4,6 +4,8 @@
 
 local timeUi = require("ui.time")
 local state = require("core.state")
+local scene = require("core.scene")
+local transition = require("core.transition")
 
 local M = {}
 
@@ -42,7 +44,17 @@ end
 
 -- 拠点シーンのキー入力処理。
 function M.keypressed(key)
-    -- 拠点からダンジョンへ直接戻る操作は設けない。
+    -- Escapeキーでワールドマップへ戻る。
+    if key == "escape" then
+        local success = scene.change("world")
+
+        -- シーン切り替えに成功した場合だけ進入情報を解除する。
+        if success then
+            transition.clear()
+        end
+
+        return success
+    end
 end
 
 function M.currentDistrict()
@@ -57,6 +69,7 @@ function M.draw()
     love.graphics.print("Town - " .. currentDistrict, 40, 40)
     love.graphics.print(dateTime, 40, 64)
     love.graphics.print(message, 40, 88)
+    love.graphics.print("Escape: ワールドマップへ戻る", 40, 112)
 end
 
 return M
