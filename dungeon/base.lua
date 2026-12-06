@@ -208,8 +208,7 @@ local function startBattle(enemyActor)
             enemyActor.alive = false
             mode = "dungeon"
         elseif result == "You Lose" then
-            town.returnToTown(currentDistrict, player.unit, "defeat")
-            mode = "town"
+            scene.change("town", currentDistrict, player.unit, "defeat")
         end
 
         activeBattleEnemy = nil
