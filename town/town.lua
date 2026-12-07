@@ -6,12 +6,27 @@ local timeUi = require("ui.time")
 local state = require("core.state")
 local scene = require("core.scene")
 local transition = require("core.transition")
+local world = require("field.world")
 
 local M = {}
 
 local currentDistrict = "grass"
 local playerUnit = nil
 local message = "町に到着した"
+
+-- 地区名から対応する拠点の座標を取得する。
+local function getBasePosition(district)
+    for _, base in ipairs(world.bases) do
+        if base.district == district then
+            return {
+                x = base.x,
+                y = base.y
+            }
+        end
+    end
+
+    return nil
+end
 
 -- 拠点へ到着したときの情報を設定する。
 -- scene.change("town", district, unit, reason) から呼び出される。
@@ -21,7 +36,6 @@ end
 
 -- 拠点への帰還情報を設定する。
 -- HP回復と帰還メッセージを維持する。
--- 敗北時の旧処理からも利用できるよう、当面残す。
 function M.returnToTown(district, unit, reason)
     currentDistrict = district or currentDistrict
     playerUnit = unit or playerUnit
@@ -44,12 +58,47 @@ end
 
 -- 拠点シーンのキー入力処理。
 function M.keypressed(key)
-    -- Escapeキーでワールドマップへ戻る。
     if key == "escape" then
-        local success = scene.change("world")
+        local hasTransition = transition.isActive()
+        local exitOption = nil
 
-        -- シーン切り替えに成功した場合だけ進入情報を解除する。
-        if success then
+        -- 共通退出情報がある場合は取得する。
+        if hasTransition then
+            local success, option = transition.takeExit()
+
+            if not success then
+                return false
+            end
+
+            exitOption = option
+        end
+
+        -- 地区に対応する拠点タイルを取得する。
+        local basePosition = getBasePosition(currentDistrict)
+
+        -- 退出先シーンを決定する。
+        local destinationScene = "world"
+
+        if exitOption then
+            destinationScene = exitOption.sceneId
+        end
+
+        -- 地区が特定できる場合は拠点タイルを優先する。
+        -- 特定できない場合は保存済みの退出先を維持する。
+        local destinationPosition = basePosition
+
+        if not destinationPosition and exitOption then
+            destinationPosition = exitOption.position
+        end
+
+        -- ワールドマップへ切り替える。
+        local success = scene.change(
+            destinationScene,
+            destinationPosition
+        )
+
+        -- 切り替えに成功した場合だけ共通退出情報を解除する。
+        if success and hasTransition then
             transition.clear()
         end
 
