@@ -8,6 +8,7 @@ local state = require("core.state")
 local time = require("core.time")
 local transition = require("core.transition")
 local scene = require("core.scene")
+local dungeonData = require("data.dungeon")
 
 local M = {}
 
@@ -22,10 +23,30 @@ local rooms = {}
 local player = nil
 local dungeonEnemies = {}
 local mode = "dungeon"
-local currentDistrict = "grass"
+local currentDistrict = nil
 local stairsPosition = nil
 local currentFloor = 1
 local currentDungeonId = nil
+
+-- ダンジョンIDから所属地区を取得する。
+local function getDungeonDistrict(targetId)
+    local placement = dungeonData.getPlacement(targetId)
+
+    if not placement then
+        return nil
+    end
+
+    local district = placement.district
+
+    if district == "北西"
+        or district == "北東"
+        or district == "南西"
+        or district == "南東" then
+        return district
+    end
+
+    return nil
+end
 
 -- 戦闘中の共通tick管理
 local tickAccumulator = 0
@@ -302,6 +323,13 @@ end
 
 function M.load(targetId)
     currentDungeonId = targetId
+    currentDistrict = getDungeonDistrict(targetId)
+
+    assert(
+        currentDistrict,
+        "ダンジョンの所属地区が設定されていません: "
+            .. tostring(targetId)
+    )
 
     math.randomseed(os.time())
     currentFloor = 1
