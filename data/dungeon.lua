@@ -1,12 +1,69 @@
+
 -- data/dungeon.lua
 -- ダンジョンの種類と配置座標を管理する。
+
+local terrainData = require("data.terrain")
 
 local M = {}
 
 -- ダンジョンの定義
--- ダンジョンIDをキーとして、種類や適合地形などを管理する。
+-- ダンジョンIDをキーとして、地形と所属地区を管理する。
 M.definitions = {
-    -- 今後、ダンジョンごとの定義を追加する。
+    -- 北西地区
+    northwest_grassland = {
+        terrain = terrainData.types.GRASSLAND,
+        district = "北西"
+    },
+    northwest_forest = {
+        terrain = terrainData.types.FOREST,
+        district = "北西"
+    },
+    northwest_mountain = {
+        terrain = terrainData.types.MOUNTAIN,
+        district = "北西"
+    },
+
+    -- 北東地区
+    northeast_grassland = {
+        terrain = terrainData.types.GRASSLAND,
+        district = "北東"
+    },
+    northeast_forest = {
+        terrain = terrainData.types.FOREST,
+        district = "北東"
+    },
+    northeast_mountain = {
+        terrain = terrainData.types.MOUNTAIN,
+        district = "北東"
+    },
+
+    -- 南西地区
+    southwest_grassland = {
+        terrain = terrainData.types.GRASSLAND,
+        district = "南西"
+    },
+    southwest_forest = {
+        terrain = terrainData.types.FOREST,
+        district = "南西"
+    },
+    southwest_mountain = {
+        terrain = terrainData.types.MOUNTAIN,
+        district = "南西"
+    },
+
+    -- 南東地区
+    southeast_grassland = {
+        terrain = terrainData.types.GRASSLAND,
+        district = "南東"
+    },
+    southeast_forest = {
+        terrain = terrainData.types.FOREST,
+        district = "南東"
+    },
+    southeast_mountain = {
+        terrain = terrainData.types.MOUNTAIN,
+        district = "南東"
+    }
 }
 
 -- ダンジョンの配置座標
