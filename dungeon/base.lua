@@ -28,15 +28,16 @@ local stairsPosition = nil
 local currentFloor = 1
 local currentDungeonId = nil
 
+
 -- ダンジョンIDから所属地区を取得する。
 local function getDungeonDistrict(targetId)
-    local placement = dungeonData.getPlacement(targetId)
+    local definition = dungeonData.getDefinition(targetId)
 
-    if not placement then
+    if not definition then
         return nil
     end
 
-    local district = placement.district
+    local district = definition.district
 
     if district == "北西"
         or district == "北東"
@@ -47,6 +48,7 @@ local function getDungeonDistrict(targetId)
 
     return nil
 end
+
 
 -- 戦闘中の共通tick管理
 local tickAccumulator = 0
