@@ -14,12 +14,36 @@ M.TILE_SIZE = 18
 M.MAP_WIDTH = 84
 M.MAP_HEIGHT = 56
 
--- 拠点の座標
+-- 拠点の座標と地区情報
 M.bases = {
-    {id = "base_1", name = "拠点1", x = 15, y = 8},
-    {id = "base_2", name = "拠点2", x = 70, y = 8},
-    {id = "base_3", name = "拠点3", x = 15, y = 49},
-    {id = "base_4", name = "拠点4", x = 70, y = 49}
+    {
+        id = "base_1",
+        name = "拠点1",
+        district = "北西",
+        x = 15,
+        y = 8
+    },
+    {
+        id = "base_2",
+        name = "拠点2",
+        district = "北東",
+        x = 70,
+        y = 8
+    },
+    {
+        id = "base_3",
+        name = "拠点3",
+        district = "南西",
+        x = 15,
+        y = 49
+    },
+    {
+        id = "base_4",
+        name = "拠点4",
+        district = "南東",
+        x = 70,
+        y = 49
+    }
 }
 
 -- 街道の座標
@@ -179,6 +203,54 @@ end
 
     -- 施設に応じたシーンへ切り替える。
     success = scene.change(destinationId, target.id)
+
+    if not success then
+        transition.clear()
+        return false
+    end
+
+    return true
+end
+
+-- 隣接する拠点への進入を試みる。
+-- 成功した場合はシーンを切り替える。
+local function enterBase(dx, dy)
+    local target = transition.findAdjacentTarget(
+        playerPosition.x,
+        playerPosition.y,
+        dx,
+        dy,
+        M.bases
+    )
+
+    if not target then
+        return false
+    end
+
+    -- 進入前のワールドマップ座標を退出先として保存する。
+    local returnOptions = {
+        {
+            sceneId = "world",
+            position = {
+                x = playerPosition.x,
+                y = playerPosition.y
+            }
+        }
+    }
+
+    -- 共通進入・退出システムに登録する。
+    local success = transition.begin(
+        target.id,
+        "town",
+        returnOptions
+    )
+
+    if not success then
+        return false
+    end
+
+    -- 地区情報を拠点シーンへ渡す。
+    success = scene.change("town", target.district)
 
     if not success then
         transition.clear()
@@ -525,9 +597,13 @@ function M.keypressed(key)
         return false
     end
 
-    -- 先に隣接施設を確認する。
-    -- 施設の座標は通常地形ではないため、移動処理より先に判定する。
+    -- 先に隣接ダンジョンを確認する。
     if enterDungeon(dx, dy) then
+        return true
+    end
+
+    -- 次に隣接拠点を確認する。
+    if enterBase(dx, dy) then
         return true
     end
 
