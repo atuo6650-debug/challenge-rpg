@@ -21,6 +21,9 @@ local MINI_PADDING = 4
 -- 地形未設定時の仮表示色
 local unknownColor = {0.30, 0.35, 0.30}
 
+-- 通行不能帯の表示色
+local blockedColor = {0.12, 0.12, 0.15}
+
 -- 座標が表示地区内にあるか確認する
 local function isVisible(x, y, viewport)
     return x >= viewport.startX
@@ -179,6 +182,90 @@ local function drawNormalDungeons(originX, originY, viewport)
         end
     end
 end
+
+
+-- 十字型通行不能帯を描画する
+-- field/world.lua の isBlockedMove() と同じ境界座標を使用する。
+-- 現在表示している地区の範囲だけを描画する。
+local function drawBlockedAreas(originX, originY, viewport)
+    love.graphics.setColor(
+        blockedColor[1],
+        blockedColor[2],
+        blockedColor[3],
+        1
+    )
+
+    love.graphics.setLineWidth(4)
+
+    -- 縦方向の境界
+    -- 北側と南側の通路部分は描画しない。
+    local verticalRows = {
+        {9, 27},
+        {30, 48}
+    }
+
+    -- 中央の縦境界が表示地区の左右端にあるか確認する。
+    local boundaryX = nil
+
+    if viewport.endX == 42 then
+        boundaryX = viewport.endX - viewport.startX + 1
+    elseif viewport.startX == 43 then
+        boundaryX = 0
+    end
+
+    if boundaryX then
+        for _, range in ipairs(verticalRows) do
+            for y = range[1], range[2] do
+                if y >= viewport.startY and y <= viewport.endY then
+                    local localY = y - viewport.startY
+
+                    love.graphics.line(
+                        originX + boundaryX * TILE_SIZE,
+                        originY + localY * TILE_SIZE,
+                        originX + boundaryX * TILE_SIZE,
+                        originY + (localY + 1) * TILE_SIZE
+                    )
+                end
+            end
+        end
+    end
+
+    -- 横方向の境界
+    -- 西側と東側の通路部分は描画しない。
+    local horizontalRanges = {
+        {9, 41},
+        {44, 76}
+    }
+
+    -- 中央の横境界が表示地区の上下端にあるか確認する。
+    local boundaryY = nil
+
+    if viewport.endY == 28 then
+        boundaryY = viewport.endY - viewport.startY + 1
+    elseif viewport.startY == 29 then
+        boundaryY = 0
+    end
+
+    if boundaryY then
+        for _, range in ipairs(horizontalRanges) do
+            for x = range[1], range[2] do
+                if x >= viewport.startX and x <= viewport.endX then
+                    local localX = x - viewport.startX
+
+                    love.graphics.line(
+                        originX + localX * TILE_SIZE,
+                        originY + boundaryY * TILE_SIZE,
+                        originX + (localX + 1) * TILE_SIZE,
+                        originY + boundaryY * TILE_SIZE
+                    )
+                end
+            end
+        end
+    end
+
+    love.graphics.setLineWidth(1)
+end
+
 
 -- プレイヤーを描画する
 local function drawPlayer(originX, originY, position, viewport)
@@ -377,6 +464,7 @@ function M.draw(originX, originY)
     drawBases(originX, originY, viewport)
     drawFinalDungeon(originX, originY, viewport)
     drawNormalDungeons(originX, originY, viewport)
+    drawBlockedAreas(originX, originY, viewport)
     drawPlayer(originX, originY, position, viewport)
 
     -- 地区の枠線
