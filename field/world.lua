@@ -8,6 +8,7 @@ local dungeonData = require("data.dungeon")
 local fieldTerrain = require("field.terrain")
 local transition = require("core.transition")
 local scene = require("core.scene")
+local worldMapData = require("data.world_map")
 
 -- マップの大きさ
 M.TILE_SIZE = 18
@@ -409,6 +410,18 @@ function M.isFixedLocation(x, y)
         or M.isBase(x, y)
         or M.isFinalDungeon(x, y)
 end
+
+-- 固定の仮ワールドマップデータを作成する。
+-- 街道とラストダンジョン以外の地形を自動配置する。
+M.terrainMap = worldMapData.createFixedMap({
+    width = M.MAP_WIDTH,
+    height = M.MAP_HEIGHT,
+
+    isRoad = isRoad,
+    isFinalDungeon = M.isFinalDungeon,
+
+    finalDungeon = dungeonData.getPlacement("final")
+})
 
 -- 固定場所の種類を取得する
 -- 戻り値: "final_dungeon" / "base" / "road" / nil
