@@ -411,17 +411,47 @@ function M.isFixedLocation(x, y)
         or M.isFinalDungeon(x, y)
 end
 
--- 固定の仮ワールドマップデータを作成する。
--- 街道とラストダンジョン以外の地形を自動配置する。
+
+-- ワールドマップの地形をランダム生成する。
+-- 街道・拠点・ラストダンジョンは固定する。
 M.terrainMap = worldMapData.createFixedMap({
     width = M.MAP_WIDTH,
     height = M.MAP_HEIGHT,
 
     isRoad = isRoad,
+    isBase = M.isBase,
     isFinalDungeon = M.isFinalDungeon,
 
     finalDungeon = dungeonData.getPlacement("final")
 })
+
+-- 地形生成後に通常ダンジョンをランダム配置する。
+local placements, placementError =
+    dungeonData.createRandomPlacements(
+        M.terrainMap,
+        {
+            width = M.MAP_WIDTH,
+            height = M.MAP_HEIGHT,
+
+            isRoad = isRoad,
+            isBase = M.isBase,
+            isFinalDungeon = M.isFinalDungeon,
+
+            finalDungeon = dungeonData.getPlacement("final")
+        }
+    )
+
+-- 配置に失敗した場合は理由を表示して停止する。
+if not placements then
+    error(
+        "ワールドマップのダンジョン配置に失敗しました: "
+        .. tostring(placementError)
+    )
+end
+
+-- 生成した配置をダンジョンデータへ反映する。
+dungeonData.placements = placements
+
 
 -- 固定場所の種類を取得する
 -- 戻り値: "final_dungeon" / "base" / "road" / nil
