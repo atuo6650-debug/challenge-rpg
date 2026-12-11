@@ -525,17 +525,17 @@ function M.changeTerrainAndRepositionDungeons()
         return false, placementError
     end
 
-    -- 地形とダンジョン配置をまとめて更新する。
-    M.terrainMap = changedMap
-    dungeonData.placements = newPlacements
-
-    -- 次回の地形変更方向を保存する。
+    -- 次回の地形変更方向を先に保存する。
     local saveSuccess, saveError =
         M.setNextTerrainDirection(followingDirection)
 
     if not saveSuccess then
         return false, saveError
     end
+
+    -- 保存に成功した場合だけ地形と配置を更新する。
+    M.terrainMap = changedMap
+    dungeonData.placements = newPlacements
 
     return true, changedCount
 end
