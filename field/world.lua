@@ -478,28 +478,6 @@ end
 dungeonData.placements = placements
 
 
--- 次回の地形変化に使用する方向。
--- 初回は東西方向から開始する。
-local nextTerrainDirection = "east_west"
-
--- 次回の地形変化方向を取得する。
--- セーブ機能から利用する。
-function M.getNextTerrainDirection()
-    return nextTerrainDirection
-end
-
--- 次回の地形変化方向を設定する。
--- ロード時の復元に使用する。
-function M.setNextTerrainDirection(direction)
-    if direction ~= "east_west"
-        and direction ~= "north_south" then
-        return false
-    end
-
-    nextTerrainDirection = direction
-
-    return true
-end
 
 -- 地形を変化させ、通常ダンジョンを再配置する。
 -- ラストダンジョンのクリア処理から呼び出す予定。
