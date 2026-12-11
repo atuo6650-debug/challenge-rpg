@@ -9,6 +9,7 @@ local fieldTerrain = require("field.terrain")
 local transition = require("core.transition")
 local scene = require("core.scene")
 local worldMapData = require("data.world_map")
+local save = require("save.save")
 
 -- マップの大きさ
 M.TILE_SIZE = 18
@@ -413,6 +414,30 @@ end
 
 
 -- ワールドマップの地形をランダム生成する。
+
+-- 次回の地形変更方向
+local nextTerrainDirection =
+    save.loadNextTerrainDirection()
+
+-- 次回の地形変更方向を取得する
+function M.getNextTerrainDirection()
+    return nextTerrainDirection
+end
+
+-- 次回の地形変更方向を更新して保存する
+function M.setNextTerrainDirection(direction)
+    local success, message =
+        save.saveNextTerrainDirection(direction)
+
+    if not success then
+        return false, message
+    end
+
+    nextTerrainDirection = direction
+
+    return true
+end
+
 -- 街道・拠点・ラストダンジョンは固定する。
 M.terrainMap = worldMapData.createFixedMap({
     width = M.MAP_WIDTH,
@@ -451,6 +476,86 @@ end
 
 -- 生成した配置をダンジョンデータへ反映する。
 dungeonData.placements = placements
+
+
+-- 次回の地形変化に使用する方向。
+-- 初回は東西方向から開始する。
+local nextTerrainDirection = "east_west"
+
+-- 次回の地形変化方向を取得する。
+-- セーブ機能から利用する。
+function M.getNextTerrainDirection()
+    return nextTerrainDirection
+end
+
+-- 次回の地形変化方向を設定する。
+-- ロード時の復元に使用する。
+function M.setNextTerrainDirection(direction)
+    if direction ~= "east_west"
+        and direction ~= "north_south" then
+        return false
+    end
+
+    nextTerrainDirection = direction
+
+    return true
+end
+
+-- 地形を変化させ、通常ダンジョンを再配置する。
+-- ラストダンジョンのクリア処理から呼び出す予定。
+--
+-- 成功: true, 変更されたタイル数
+-- 失敗: false, エラー理由
+function M.changeTerrainAndRepositionDungeons()
+    -- 現在の地形を使って、変化後の地形を作成する。
+    local changedMap, followingDirection, changedCount =
+        worldMapData.changeTerrain(
+            M.terrainMap,
+            {
+                width = M.MAP_WIDTH,
+                height = M.MAP_HEIGHT,
+
+                direction = nextTerrainDirection,
+                maxChangedTiles = 100,
+
+                isRoad = isRoad,
+                isBase = M.isBase,
+                isFinalDungeon = M.isFinalDungeon,
+
+                finalDungeon = dungeonData.getPlacement("final")
+            }
+        )
+
+    -- 変化後の地形に合わせて通常ダンジョンを再配置する。
+    local newPlacements, placementError =
+        dungeonData.createRandomPlacements(
+            changedMap,
+            {
+                width = M.MAP_WIDTH,
+                height = M.MAP_HEIGHT,
+
+                isRoad = isRoad,
+                isBase = M.isBase,
+                isFinalDungeon = M.isFinalDungeon,
+
+                finalDungeon = dungeonData.getPlacement("final")
+            }
+        )
+
+    -- 再配置に失敗した場合は、現在のマップを維持する。
+    if not newPlacements then
+        return false, placementError
+    end
+
+    -- 地形とダンジョン配置をまとめて更新する。
+    M.terrainMap = changedMap
+    dungeonData.placements = newPlacements
+
+    -- 次回は反対方向を使用する。
+    nextTerrainDirection = followingDirection
+
+    return true, changedCount
+end
 
 
 -- 固定場所の種類を取得する
