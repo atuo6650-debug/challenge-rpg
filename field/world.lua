@@ -529,8 +529,13 @@ function M.changeTerrainAndRepositionDungeons()
     M.terrainMap = changedMap
     dungeonData.placements = newPlacements
 
-    -- 次回は反対方向を使用する。
-    nextTerrainDirection = followingDirection
+    -- 次回の地形変更方向を保存する。
+    local saveSuccess, saveError =
+        M.setNextTerrainDirection(followingDirection)
+
+    if not saveSuccess then
+        return false, saveError
+    end
 
     return true, changedCount
 end
