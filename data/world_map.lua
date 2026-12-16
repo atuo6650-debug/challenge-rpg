@@ -97,11 +97,11 @@ function M.createFixedMap(options)
     end
 
     -- 4地区それぞれの候補タイルを集める。
-    local districts = {
-        northwest = {},
-        northeast = {},
-        southwest = {},
-        southeast = {}
+  local districts = {
+        north_west = {},
+        north_east = {},
+        south_west = {},
+        south_east = {}
     }
 
     for y = 1, height do
