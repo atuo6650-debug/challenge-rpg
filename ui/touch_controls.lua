@@ -68,16 +68,28 @@ local function getButtons()
     }, radius
 end
 
+
 -- タッチ位置から対応するキー名を取得する。
--- x, y はLÖVEのタッチ入力と同じ正規化座標（0～1）。
+-- x, y はLÖVEのタッチ入力と同じピクセル座標。
 function M.getKeyAt(x, y)
     if type(x) ~= "number" or type(y) ~= "number" then
         return nil
     end
 
-    if x < 0 or x > 1 or y < 0 or y > 1 then
-        return nil
+    local buttons, radius = getButtons()
+
+    for _, button in ipairs(buttons) do
+        local dx = x - button.x
+        local dy = y - button.y
+
+        if dx * dx + dy * dy <= radius * radius then
+            return button.key
+        end
     end
+
+    return nil
+end
+
 
     local width, height = love.graphics.getDimensions()
     local buttons, radius = getButtons()
