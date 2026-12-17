@@ -29,14 +29,31 @@ function love.keypressed(key)
     scene.keypressed(key)
 end
 
+
 -- タッチ入力
 function love.touchpressed(id, x, y, dx, dy, pressure)
+    -- 既存の7ボタンを先に判定する。
     local key = touchControls.getKeyAt(x, y)
 
     if key then
+        -- ボタン操作とダブルタップ判定を混同しない。
+        touchControls.resetDoubleTap()
+
+        -- 既存のキー入力経路へ渡す。
         scene.keypressed(key)
+        return
+    end
+
+    -- ボタン範囲外のタッチをダブルタップ判定する。
+    if touchControls.isDoubleTapAt(x, y) then
+
+        -- 通常ダンジョンでのみメニューを開閉する。
+        if scene.getCurrentId() == "dungeon" then
+            scene.keypressed("m")
+        end
     end
 end
+
 
 function love.draw()
     -- 現在のシーンを描画
