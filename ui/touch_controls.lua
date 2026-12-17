@@ -1,6 +1,7 @@
 
 -- ui/touch_controls.lua
--- タッチボタンの表示とタッチ位置の判定を担当する。
+-- タッチボタンの表示、タッチ位置の判定、
+-- ダブルタップの検出を担当する。
 -- ゲームロジックやシーンの切り替え処理は行わない。
 
 local M = {}
@@ -11,6 +12,16 @@ local BUTTON_RADIUS_MAX = 44
 
 -- 画面端からの余白
 local BUTTON_MARGIN = 12
+
+-- ダブルタップの判定設定
+-- 2回のタッチの間隔がこの秒数以内なら候補とする。
+M.DOUBLE_TAP_INTERVAL = 0.30
+
+-- 2回のタッチ位置の許容距離（ピクセル）
+M.DOUBLE_TAP_DISTANCE = 64
+
+-- 1回目のタッチ情報
+local lastTap = nil
 
 -- ボタンの配置と既存キーの対応
 local function getButtons()
@@ -87,6 +98,59 @@ function M.getKeyAt(x, y)
     end
 
     return nil
+end
+
+-- ダブルタップの記録をリセットする。
+-- タッチボタンを押したときなどに使用する。
+function M.resetDoubleTap()
+    lastTap = nil
+end
+
+-- タッチ位置がダブルタップか判定する。
+-- ボタン範囲外のタッチに対して呼び出す。
+-- 戻り値: ダブルタップなら true、それ以外は false。
+function M.isDoubleTapAt(x, y, currentTime)
+    if type(x) ~= "number" or type(y) ~= "number" then
+        lastTap = nil
+        return false
+    end
+
+    -- 時刻を省略した場合は現在時刻を使用する。
+    currentTime = currentTime or love.timer.getTime()
+
+    if type(currentTime) ~= "number" then
+        lastTap = nil
+        return false
+    end
+
+    if lastTap then
+        local elapsed = currentTime - lastTap.time
+
+        local dx = x - lastTap.x
+        local dy = y - lastTap.y
+
+        local distanceSquared = dx * dx + dy * dy
+        local maxDistance = M.DOUBLE_TAP_DISTANCE
+
+        -- 時間と距離の両方が条件内ならダブルタップ。
+        if elapsed >= 0
+            and elapsed <= M.DOUBLE_TAP_INTERVAL
+            and distanceSquared <= maxDistance * maxDistance then
+
+            -- 連続して誤判定しないよう記録を消す。
+            lastTap = nil
+            return true
+        end
+    end
+
+    -- 今回のタッチを次の1回目として記録する。
+    lastTap = {
+        x = x,
+        y = y,
+        time = currentTime
+    }
+
+    return false
 end
 
 -- タッチボタンを描画する。
