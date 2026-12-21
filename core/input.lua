@@ -50,14 +50,8 @@ end
 -- 現在のシーンにキー解放を渡す。
 local function dispatchKeyreleased(key)
     local scene = require("core.scene")
-
-    local current = scene.getCurrent()
-
-    if current and type(current.keyreleased) == "function" then
-        current.keyreleased(key)
-    end
+    scene.keyreleased(key)
 end
-
 
 -- 入力方式を切り替える。
 -- 戻り値: 切り替わった場合 true
@@ -82,7 +76,6 @@ local function selectInputMode(mode)
 
     return true
 end
-
 
 -- キーボード入力
 function M.keypressed(key, isrepeat)
