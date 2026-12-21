@@ -1,9 +1,11 @@
 
 -- main.lua
 -- LÖVE2D のエントリーポイント。
--- 現在のシーンへ更新・入力・描画を受け渡す。
+-- 入力イベントは core.input に集約する。
+-- 更新・描画は現在のシーンへ受け渡す。
 
 local scene = require("core.scene")
+local input = require("core.input")
 local touchControls = require("ui.touch_controls")
 
 local world = require("field.world")
@@ -24,36 +26,48 @@ function love.update(dt)
     scene.update(dt)
 end
 
--- キーボード入力
-function love.keypressed(key)
-    scene.keypressed(key)
+-- キーボード入力開始
+function love.keypressed(key, scancode, isrepeat)
+    input.keypressed(key, isrepeat)
 end
 
+-- キーボード入力終了
+function love.keyreleased(key, scancode)
+    input.keyreleased(key)
+end
 
--- タッチ入力
+-- タッチ入力開始
 function love.touchpressed(id, x, y, dx, dy, pressure)
-    -- 既存の7ボタンを先に判定する。
+    -- 既存の7ボタンを判定する。
     local key = touchControls.getKeyAt(x, y)
+
+    -- 共通入力管理へタッチ開始を渡す。
+    local accepted = input.touchpressed(id, key)
+
+    -- 優先方式などの理由で受け付けられなかった入力は処理しない。
+    if not accepted then
+        return
+    end
 
     if key then
         -- ボタン操作とダブルタップ判定を混同しない。
         touchControls.resetDoubleTap()
-
-        -- 既存のキー入力経路へ渡す。
-        scene.keypressed(key)
         return
     end
 
     -- ボタン範囲外のタッチをダブルタップ判定する。
     if touchControls.isDoubleTapAt(x, y) then
-
         -- 通常ダンジョンでのみメニューを開閉する。
         if scene.getCurrentId() == "dungeon" then
-            scene.keypressed("m")
+            input.touchKeypressed(id, "m")
         end
     end
 end
 
+-- タッチ入力終了
+function love.touchreleased(id, x, y, dx, dy, pressure)
+    input.touchreleased(id)
+end
 
 function love.draw()
     -- 現在のシーンを描画
