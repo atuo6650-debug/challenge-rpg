@@ -101,9 +101,14 @@ function M.getKeyAt(x, y)
 end
 
 -- ダブルタップの記録をリセットする。
--- タッチボタンを押したときなどに使用する。
 function M.resetDoubleTap()
     lastTap = nil
+end
+
+-- 状態クリア。
+-- シーン切り替え時などに呼び出す。
+function M.clearStates()
+    M.resetDoubleTap()
 end
 
 -- タッチ位置がダブルタップか判定する。
