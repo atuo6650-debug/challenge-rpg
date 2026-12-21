@@ -11,6 +11,19 @@ local scenes = {}
 local currentScene = nil
 local currentSceneId = nil
 
+-- シーン変更時に入力状態をクリアする。
+local function clearInputStates()
+    local input = require("core.input")
+    input.clearStates()
+end
+
+-- シーンが変更された場合だけ入力状態をクリアする。
+local function clearInputStatesIfChanged(scene)
+    if currentScene ~= scene then
+        clearInputStates()
+    end
+end
+
 -- シーンをIDで登録する。
 function M.register(id, scene)
     if type(id) ~= "string" or id == "" then
@@ -43,6 +56,9 @@ function M.change(id, ...)
         scene.load(...)
     end
 
+    -- シーン変更時に入力状態をクリアする。
+    clearInputStatesIfChanged(scene)
+
     -- 初期化が正常に終了してから現在のシーンを変更する。
     currentScene = scene
     currentSceneId = id
@@ -57,8 +73,12 @@ function M.setCurrent(scene)
         return false, "invalid_scene"
     end
 
+    -- シーン変更時に入力状態をクリアする。
+    clearInputStatesIfChanged(scene)
+
     currentScene = scene
     currentSceneId = nil
+
     return true
 end
 
@@ -86,10 +106,17 @@ function M.update(dt)
     end
 end
 
--- 現在のシーンにキー入力を渡す。
+-- 現在のシーンにキー押下を渡す。
 function M.keypressed(key)
     if currentScene and type(currentScene.keypressed) == "function" then
         return currentScene.keypressed(key)
+    end
+end
+
+-- 現在のシーンにキー解放を渡す。
+function M.keyreleased(key)
+    if currentScene and type(currentScene.keyreleased) == "function" then
+        return currentScene.keyreleased(key)
     end
 end
 
