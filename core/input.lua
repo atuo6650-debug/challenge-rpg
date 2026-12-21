@@ -58,6 +58,7 @@ local function dispatchKeyreleased(key)
     end
 end
 
+
 -- 入力方式を切り替える。
 -- 戻り値: 切り替わった場合 true
 local function selectInputMode(mode)
@@ -70,10 +71,18 @@ local function selectInputMode(mode)
         return false
     end
 
+    -- 入力方式の切り替え時に論理的な押下状態をクリアする。
+    pressedKeys = {}
+    pressedTouches = {}
+    touchKeys = {}
+    touchKeyCounts = {}
+
+    -- 入力方式を変更する。
     inputMode = mode
 
     return true
 end
+
 
 -- キーボード入力
 function M.keypressed(key, isrepeat)
