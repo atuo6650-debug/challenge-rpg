@@ -11,17 +11,36 @@ local scenes = {}
 local currentScene = nil
 local currentSceneId = nil
 
--- シーン変更時に入力状態をクリアする。
-local function clearInputStates()
-    local input = require("core.input")
-    input.clearStates()
+-- シーン切り替え時の通知先
+local transitionCallbacks = {}
+
+-- シーン切り替えを通知する。
+-- 同じシーンへの設定では通知しない。
+local function notifyTransitionIfChanged(scene, sceneId)
+    if currentScene == scene then
+        return
+    end
+
+    for _, callback in ipairs(transitionCallbacks) do
+        callback(currentScene, scene, sceneId)
+    end
 end
 
--- シーンが変更された場合だけ入力状態をクリアする。
-local function clearInputStatesIfChanged(scene)
-    if currentScene ~= scene then
-        clearInputStates()
+-- シーン切り替え時の通知先を登録する。
+function M.registerTransitionCallback(callback)
+    if type(callback) ~= "function" then
+        return false, "invalid_callback"
     end
+
+    -- 同じ通知先の重複登録を防ぐ。
+    for _, registeredCallback in ipairs(transitionCallbacks) do
+        if registeredCallback == callback then
+            return true
+        end
+    end
+
+    table.insert(transitionCallbacks, callback)
+    return true
 end
 
 -- シーンをIDで登録する。
@@ -56,10 +75,10 @@ function M.change(id, ...)
         scene.load(...)
     end
 
-    -- シーン変更時に入力状態をクリアする。
-    clearInputStatesIfChanged(scene)
+    -- 実際に切り替わる場合だけ通知する。
+    notifyTransitionIfChanged(scene, id)
 
-    -- 初期化が正常に終了してから現在のシーンを変更する。
+    -- 初期化と通知が正常に終了してから現在のシーンを変更する。
     currentScene = scene
     currentSceneId = id
 
@@ -73,8 +92,8 @@ function M.setCurrent(scene)
         return false, "invalid_scene"
     end
 
-    -- シーン変更時に入力状態をクリアする。
-    clearInputStatesIfChanged(scene)
+    -- 実際に切り替わる場合だけ通知する。
+    notifyTransitionIfChanged(scene, nil)
 
     currentScene = scene
     currentSceneId = nil
