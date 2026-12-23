@@ -10,6 +10,8 @@ local transition = require("core.transition")
 local scene = require("core.scene")
 local worldMapData = require("data.world_map")
 local save = require("save.save")
+local menu = require("ui.menu")
+local state = require("core.state")
 
 -- マップの大きさ
 M.TILE_SIZE = 18
@@ -698,6 +700,9 @@ end
 -- シーン開始時の処理
 -- 退出時に渡された座標があれば、その座標に戻る。
 function M.load(position)
+    -- シーン開始時に共通メニューを閉じる。
+    menu.close()
+
     if type(position) == "table"
         and M.inBounds(position.x, position.y) then
         playerPosition.x = position.x
@@ -713,6 +718,25 @@ end
 
 -- キー入力によるプレイヤー移動と施設進入
 function M.keypressed(key)
+    -- メニューが開いている間は、メニュー側で入力を処理する。
+    if menu.isOpen() then
+        menu.keypressed(key)
+
+        -- 選択結果を取得する。
+        -- 現在ワールドマップには選択項目がないため、
+        -- 今回は実行する項目はない。
+        menu.takeSelection()
+
+        -- メニューが開いている間は移動しない。
+        return true
+    end
+
+    -- Mキーまたはタッチ操作のMENUボタンで開く。
+    if key == "m" then
+        menu.toggle("world")
+        return true
+    end
+
     local dx = 0
     local dy = 0
 
@@ -747,7 +771,12 @@ end
 -- 描画処理は ui/world_map.lua に任せる。
 function M.draw()
     local worldMapUi = require("ui.world_map")
+
+    -- ワールドマップを描画する。
     worldMapUi.draw(0, 0)
+
+    -- 共通メニューを描画する。
+    menu.draw(state.worldTime.totalSeconds)
 end
 
 return M

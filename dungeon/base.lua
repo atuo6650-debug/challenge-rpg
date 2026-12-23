@@ -3,6 +3,7 @@ local battle = require("battle.battle")
 local status = require("battle.status")
 local enemies = require("data.enemy")
 local fieldUi = require("ui.field_ui")
+local menu = require("ui.menu")
 local town = require("town.town")
 local state = require("core.state")
 local time = require("core.time")
@@ -274,7 +275,7 @@ local function descendStairs()
     player.district = currentDistrict
     placeStairs()
     createDungeonEnemies()
-    fieldUi.close()
+    menu.close()
 end
 
 local function checkStairs()
@@ -324,6 +325,9 @@ local function returnToWorldMap()
 end
 
 function M.load(targetId)
+    -- シーン読み込み時に共通メニューを閉じる。
+    menu.close()
+
     currentDungeonId = targetId
     currentDistrict = getDungeonDistrict(targetId)
 
@@ -345,22 +349,6 @@ function M.load(targetId)
     status.clearStatusGauges(player.unit)
     placeStairs()
     createDungeonEnemies()
-    
-    fieldUi.configure({
-        {
-            label = "拠点へ戻る",
-            execute = function()
-                fieldUi.close()
-                scene.change("town", currentDistrict, player.unit)
-            end
-        },
-        {
-            label = "ワールドマップへ戻る",
-            execute = function()
-                returnToWorldMap()
-            end
-        }
-    })
 
     mode = "dungeon"
 end
@@ -412,25 +400,66 @@ function M.keypressed(key)
     if mode == "town" then
         return
     end
-    if mode ~= "dungeon" then return end
-    if key == "escape" or key == "m" then
-        fieldUi.toggle()
+
+    if mode ~= "dungeon" then
         return
     end
-    if fieldUi.keypressed(key) then return end
+
+    -- メニューが開いている間は、メニュー側で入力を処理する。
+    if menu.isOpen() then
+        menu.keypressed(key)
+
+        -- 選択結果をIDで受け取り、ダンジョン側で実行する。
+        local selectedId = menu.takeSelection()
+
+        if selectedId == "return_town" then
+            scene.change("town", currentDistrict, player.unit)
+            return
+        end
+
+        if selectedId == "return_world" then
+            returnToWorldMap()
+            return
+        end
+
+        return
+    end
+
+    -- Mキーまたはタッチ操作のMENUボタンでメニューを開く。
+    if key == "m" then
+        menu.toggle("dungeon")
+        return
+    end
+
+    -- 通常のダンジョン移動。
     local moved = false
-    if key == "up" or key == "w" then moved = tryMove(player, 0, -1) end
-    if key == "down" or key == "s" then moved = tryMove(player, 0, 1) end
-    if key == "left" or key == "a" then moved = tryMove(player, -1, 0) end
-    if key == "right" or key == "d" then moved = tryMove(player, 1, 0) end
-  
+
+    if key == "up" or key == "w" then
+        moved = tryMove(player, 0, -1)
+    end
+
+    if key == "down" or key == "s" then
+        moved = tryMove(player, 0, 1)
+    end
+
+    if key == "left" or key == "a" then
+        moved = tryMove(player, -1, 0)
+    end
+
+    if key == "right" or key == "d" then
+        moved = tryMove(player, 1, 0)
+    end
+
     if moved then
         state.advanceWorldTime(360)
 
         if not checkStairs() and not checkEncounter() then
             for _, e in ipairs(dungeonEnemies) do
-                if e.alive then updateEnemy(e) end
+                if e.alive then
+                    updateEnemy(e)
+                end
             end
+
             checkEncounter()
         end
     end
@@ -469,7 +498,11 @@ function M.draw()
     love.graphics.setColor(1, 1, 1)
     love.graphics.print("Dungeon F" .. currentFloor .. ": arrow/WASD move, green stairs descends", 10, mapHeight * TILE_SIZE + 8)
     love.graphics.print("Sight range: " .. sightRange .. " tiles", 10, mapHeight * TILE_SIZE + 24)
+        -- HUD表示
     fieldUi.draw(player.unit, state.worldTime.totalSeconds)
+
+    -- 共通メニュー表示
+    menu.draw(state.worldTime.totalSeconds)
 end
 
 M.aiTypes = aiTypes

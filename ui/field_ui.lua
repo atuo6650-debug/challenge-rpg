@@ -1,12 +1,11 @@
--- ui/field_ui.lua: フィールド・ダンジョン探索中のHUD、フィールドメニューの描画と入力処理を担当する責務。
+
+-- ui/field_ui.lua
+-- 探索中のHUDとキャラクターパラメーター表示を担当する。
+
 local unitBuilder = require("unit.builder")
 local timeUi = require("ui.time")
 
 local M = {}
-
-local menuOpen = false
-local selected = 1
-local actions = {}
 
 local labels = {
     vitality = "生命力",
@@ -16,106 +15,100 @@ local labels = {
     spirit = "精神力"
 }
 
-function M.configure(menuActions)
-    actions = menuActions or {}
-    selected = 1
-end
-
-function M.isMenuOpen()
-    return menuOpen
-end
-
-function M.open()
-    menuOpen = true
-    selected = 1
-end
-
-function M.close()
-    menuOpen = false
-end
-
-function M.toggle()
-    if menuOpen then M.close() else M.open() end
-end
-
-function M.keypressed(key)
-    if not menuOpen then return false end
-
-    if key == "escape" or key == "m" then
-        M.close()
-        return true
-    end
-
-    if key == "up" or key == "w" then
-        selected = selected - 1
-        if selected < 1 then selected = #actions end
-        return true
-    end
-
-    if key == "down" or key == "s" then
-        selected = selected + 1
-        if selected > #actions then selected = 1 end
-        return true
-    end
-
-    if key == "return" or key == "kpenter" or key == "space" then
-        local action = actions[selected]
-        if action and action.execute then
-            M.close()
-            action.execute()
-        end
-        return true
-    end
-
-    return true
-end
-
+-- 1行分の文字を描画する。
 local function printLine(text, x, y)
     love.graphics.print(text, x, y)
-    return y + 16
+    return y + 14
 end
 
+-- 探索中のHUDを描画する。
 function M.draw(unit, totalSeconds)
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.print("M/Esc: フィールドメニュー", 10, 10)
+    love.graphics.setColor(1, 1, 1, 1)
 
-    if totalSeconds then
-    love.graphics.print(
-        timeUi.formatDateTime(totalSeconds),
-        10,
-        26
-    )
+    love.graphics.print("M: メニュー", 10, 10)
+
+    if type(totalSeconds) == "number" then
+        love.graphics.print(
+            timeUi.formatDateTime(totalSeconds),
+            10,
+            26
+        )
+    end
 end
 
-    if not menuOpen then return end
-
-    local x, y, w, h = 40, 40, 330, 350
-    love.graphics.setColor(0, 0, 0, 0.82)
-    love.graphics.rectangle("fill", x, y, w, h)
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.rectangle("line", x, y, w, h)
-
-    local cy = y + 16
-    cy = printLine("フィールドメニュー", x + 16, cy)
-    cy = cy + 6
-
-    for i, action in ipairs(actions) do
-        local prefix = (i == selected) and "> " or "  "
-        cy = printLine(prefix .. action.label, x + 16, cy)
+-- 共通メニュー内にキャラクターパラメーターを描画する。
+-- メニューの背景を描画した後に呼び出す。
+function M.drawStatus(unit)
+    if not unit then
+        return
     end
 
-    cy = cy + 12
-    if unit then
-        cy = printLine("キャラパラメーター", x + 16, cy)
-        for _, key in ipairs(unitBuilder.baseStatKeys()) do
-            cy = printLine(string.format("%s: %d", labels[key], unit[key] or 0), x + 24, cy)
-        end
-        cy = printLine(string.format("HP: %d/%d", math.floor(unit.hp or 0), unit.maxhp or 0), x + 24, cy)
-        cy = printLine(string.format("物理攻撃: %d", unit.physical_atk or 0), x + 24, cy)
-        cy = printLine(string.format("魔法攻撃: %d", unit.magic_atk or 0), x + 24, cy)
-        cy = printLine(string.format("物理防御: %d", unit.physical_def or 0), x + 24, cy)
-        printLine(string.format("魔法防御: %d", unit.magic_def or 0), x + 24, cy)
+    local screenWidth, screenHeight =
+        love.graphics.getDimensions()
+
+    local menuWidth = 360
+    local menuHeight = 300
+
+    local x = (screenWidth - menuWidth) / 2
+    local y = (screenHeight - menuHeight) / 2
+
+    local cy = y + 132
+
+    love.graphics.setColor(1, 1, 1, 1)
+
+    cy = printLine(
+        "キャラクターパラメーター",
+        x + 16,
+        cy
+    )
+
+    for _, key in ipairs(unitBuilder.baseStatKeys()) do
+        cy = printLine(
+            string.format(
+                "%s: %d",
+                labels[key] or key,
+                unit[key] or 0
+            ),
+            x + 24,
+            cy
+        )
     end
+
+    cy = printLine(
+        string.format(
+            "HP: %d/%d",
+            math.floor(unit.hp or 0),
+            unit.maxhp or 0
+        ),
+        x + 24,
+        cy
+    )
+
+    cy = printLine(
+        string.format("物理攻撃: %d", unit.physical_atk or 0),
+        x + 24,
+        cy
+    )
+
+    cy = printLine(
+        string.format("魔法攻撃: %d", unit.magic_atk or 0),
+        x + 24,
+        cy
+    )
+
+    cy = printLine(
+        string.format("物理防御: %d", unit.physical_def or 0),
+        x + 24,
+        cy
+    )
+
+    printLine(
+        string.format("魔法防御: %d", unit.magic_def or 0),
+        x + 24,
+        cy
+    )
+
+    love.graphics.setColor(1, 1, 1, 1)
 end
 
 return M
