@@ -325,6 +325,9 @@ local function returnToWorldMap()
 end
 
 function M.load(targetId)
+    -- シーン読み込み時に共通メニューを閉じる。
+    menu.close()
+
     currentDungeonId = targetId
     currentDistrict = getDungeonDistrict(targetId)
 
