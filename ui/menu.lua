@@ -1,44 +1,67 @@
 -- ui/menu.lua
--- 共通メニューの表示、選択、シーン別項目管理を担当する。
+-- 共通メニューの表示、選択、項目登録を担当する。
 -- ゲーム処理やシーン切り替え処理は行わない。
 
 local timeUi = require("ui.time")
 
 local M = {}
 
--- シーンごとのメニュー項目
--- 項目はIDと表示名だけを持ち、実行処理は持たない。
-local itemsByScene = {
+-- 全メニュー項目の登録。
+-- 配列の順番が基本表示順になる。
+-- 各項目のIDと表示名はここだけで管理する。
+local registeredItems = {
+    {
+        id = "return_town",
+        label = "拠点へ戻る"
+    },
+    {
+        id = "return_world",
+        label = "ワールドマップへ戻る"
+    }
+}
+
+-- 各シーンで表示する項目のID。
+-- 項目の表示名や実行処理はここには登録しない。
+local visibleItemIdsByScene = {
     world = {
-        -- ワールドマップ用の項目は、必要な機能が決まった段階で追加する。
     },
 
     dungeon = {
-        {
-            id = "return_town",
-            label = "拠点へ戻る"
-        },
-        {
-            id = "return_world",
-            label = "ワールドマップへ戻る"
-        }
+        return_town = true,
+        return_world = true
+    },
+
+    final_dungeon = {
     },
 
     town = {
-        {
-            id = "return_world",
-            label = "ワールドマップへ戻る"
-        }
+        return_world = true
     }
 }
 
 local menuOpen = false
 local currentSceneId = nil
 local selectedIndex = 1
+local selectedId = nil
 
--- シーン別の項目一覧を取得する。
+-- 指定シーンで表示する項目を取得する。
+-- 共通登録順に取り出すため、シーンが違っても基本表示順は同じ。
 function M.getItems(sceneId)
-    return itemsByScene[sceneId] or {}
+    local visibleIds = visibleItemIdsByScene[sceneId]
+
+    if not visibleIds then
+        return {}
+    end
+
+    local items = {}
+
+    for _, item in ipairs(registeredItems) do
+        if visibleIds[item.id] then
+            table.insert(items, item)
+        end
+    end
+
+    return items
 end
 
 -- メニューが開いているか取得する。
@@ -52,8 +75,13 @@ function M.open(sceneId)
         return false
     end
 
+    if not visibleItemIdsByScene[sceneId] then
+        return false
+    end
+
     currentSceneId = sceneId
     selectedIndex = 1
+    selectedId = nil
     menuOpen = true
 
     return true
@@ -77,10 +105,10 @@ end
 -- 選択結果を取得する。
 -- 取得後は結果を消去し、重複処理を防ぐ。
 function M.takeSelection()
-    local selectedId = M.selectedId
-    M.selectedId = nil
+    local result = selectedId
+    selectedId = nil
 
-    return selectedId
+    return result
 end
 
 -- メニューのキー入力を処理する。
@@ -134,7 +162,7 @@ function M.keypressed(key)
         local item = items[selectedIndex]
 
         if item then
-            M.selectedId = item.id
+            selectedId = item.id
             M.close()
         end
 
