@@ -5,6 +5,7 @@
 -- 更新・描画は現在のシーンへ受け渡す。
 
 local scene = require("core.scene")
+local game = require("core.game")
 local input = require("core.input")
 local touchControls = require("ui.touch_controls")
 local inputNotice = require("ui.input_notice")
@@ -32,6 +33,9 @@ function love.load()
         -- 入力方式の通知を消去する。
         inputNotice.clear()
     end))
+
+    -- ゲーム起動時にニューゲームを開始する。
+    game.newGame()
 
     assert(scene.change("world"))
 end
