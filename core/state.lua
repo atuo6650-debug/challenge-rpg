@@ -9,6 +9,22 @@ M.worldTime = {
     totalSeconds = 0  -- 初期時間: Y1/1 00:00:00 = 0秒
 }
 
+-- シーン間で共有するプレイヤーの実体。
+-- 座標は各シーンで管理する。
+local playerUnit = nil
+
+--- 共有プレイヤーを取得する
+-- @return table|nil プレイヤーの実体
+function M.getPlayerUnit()
+    return playerUnit
+end
+
+--- 共有プレイヤーを設定する
+-- @param unit table プレイヤーの実体
+function M.setPlayerUnit(unit)
+    playerUnit = unit
+end
+
 --- 世界時間を進める
 -- @param seconds 進める秒数
 function M.advanceWorldTime(seconds)
