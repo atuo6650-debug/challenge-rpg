@@ -32,6 +32,7 @@ local visibleItemIdsByScene = {
     },
 
     final_dungeon = {
+        return_world = true
     },
 
     town = {

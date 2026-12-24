@@ -88,13 +88,14 @@ function love.touchpressed(id, x, y, dx, dy, pressure)
         return
     end
 
-        -- ボタン範囲外のタッチをダブルタップ判定する。
+            -- ボタン範囲外のタッチをダブルタップ判定する。
     if touchControls.isDoubleTapAt(x, y) then
         local currentScene = scene.getCurrentId()
 
-        -- 共通メニューに対応する3シーンで開閉する。
+        -- 共通メニューに対応するシーンで開閉する。
         if currentScene == "world"
             or currentScene == "dungeon"
+            or currentScene == "final_dungeon"
             or currentScene == "town" then
 
             input.touchKeypressed(id, "m")
