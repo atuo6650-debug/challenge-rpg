@@ -493,16 +493,20 @@ local function resetAttackPattern(unit)
     unit.patternIndex = 1
 end
 
-local function resetForCleanBattle(unit)
-    if not unit then return end
+local function resetForCleanBattle(unit, restoreHp)
+    if not unit then
+        return
+    end
 
-    unit.hp = unit.maxhp
+    if restoreHp then
+        unit.hp = unit.maxhp
+    end
+
     unit.energy = 0
     unit.action = nil
     unit.cost = 0
     unit.wait = 0
     unit.action_started = false
-
     unit.pending_weapon = nil
     unit.pending_special_gauge = nil
     unit.saved_action = nil
@@ -511,7 +515,6 @@ local function resetForCleanBattle(unit)
     unit.final_action_used = false
 
     resetAttackPattern(unit)
-
     status.clearStatusGauges(unit)
     status.clearBattleGauges(unit)
 end
@@ -521,8 +524,8 @@ function M.start(playerUnit, enemyUnit, callback, options)
     enemy = enemyUnit or createUnit(enemies.enemy)
 
     if not (options and options.keep_state) then
-        resetForCleanBattle(hero)
-        resetForCleanBattle(enemy)
+        resetForCleanBattle(hero, false)
+        resetForCleanBattle(enemy, true)
     end
 
     actionLogs = {}
