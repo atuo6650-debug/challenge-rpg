@@ -1,12 +1,14 @@
 
 -- dungeon/dungeon_final.lua
 -- ラストダンジョンの独立シーン。
--- 今回は入退場の接続と退出先の選択だけを担当する。
+-- 入退場、退出先の選択、共通メニューを担当する。
 
 local M = {}
 
 local transition = require("core.transition")
 local scene = require("core.scene")
+local menu = require("ui.menu")
+local state = require("core.state")
 
 local currentDungeonId = nil
 local selectedIndex = 1
@@ -38,6 +40,9 @@ end
 function M.load(targetId)
     currentDungeonId = targetId
     selectedIndex = 1
+
+    -- シーン開始時は共通メニューを閉じる。
+    menu.close()
 end
 
 -- シーン更新処理。
@@ -46,6 +51,28 @@ end
 
 -- キー入力。
 function M.keypressed(key)
+    -- 共通メニューが開いている場合は、
+    -- メニュー側で入力を処理する。
+    if menu.isOpen() then
+        menu.keypressed(key)
+
+        local selectedId = menu.takeSelection()
+
+        -- ワールドマップへ戻る。
+        if selectedId == "return_world" then
+            return returnToWorldMap()
+        end
+
+        -- メニュー表示中は退出先選択を行わない。
+        return true
+    end
+
+    -- Mキーで共通メニューを開く。
+    if key == "m" then
+        menu.toggle("final_dungeon")
+        return true
+    end
+
     local options = transition.getExitOptions()
     local optionCount = #options
 
@@ -115,7 +142,6 @@ function M.draw()
         end
 
         local label = labels[i] or "候補"
-
         local position = option.position
 
         local line = string.format(
@@ -134,12 +160,15 @@ function M.draw()
     end
 
     love.graphics.print(
-        "上下キー: 選択  Enter: 決定",
+        "上下キー: 選択  Enter: 決定  M: メニュー",
         20,
         280
     )
 
-    love.graphics.setColor(1, 1, 1)
+    -- 共通メニューを描画する。
+    menu.draw(state.worldTime.totalSeconds)
+
+    love.graphics.setColor(1, 1, 1, 1)
 end
 
 return M

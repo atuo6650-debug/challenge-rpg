@@ -5,6 +5,7 @@
 -- 更新・描画は現在のシーンへ受け渡す。
 
 local scene = require("core.scene")
+local game = require("core.game")
 local input = require("core.input")
 local touchControls = require("ui.touch_controls")
 local inputNotice = require("ui.input_notice")
@@ -32,6 +33,9 @@ function love.load()
         -- 入力方式の通知を消去する。
         inputNotice.clear()
     end))
+
+    -- ゲーム起動時にニューゲームを開始する。
+    game.newGame()
 
     assert(scene.change("world"))
 end
@@ -84,13 +88,14 @@ function love.touchpressed(id, x, y, dx, dy, pressure)
         return
     end
 
-        -- ボタン範囲外のタッチをダブルタップ判定する。
+            -- ボタン範囲外のタッチをダブルタップ判定する。
     if touchControls.isDoubleTapAt(x, y) then
         local currentScene = scene.getCurrentId()
 
-        -- 共通メニューに対応する3シーンで開閉する。
+        -- 共通メニューに対応するシーンで開閉する。
         if currentScene == "world"
             or currentScene == "dungeon"
+            or currentScene == "final_dungeon"
             or currentScene == "town" then
 
             input.touchKeypressed(id, "m")

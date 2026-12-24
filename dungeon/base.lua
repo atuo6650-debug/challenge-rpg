@@ -345,7 +345,21 @@ function M.load(targetId)
     pendingBattleEnemy = nil
     generateMap()
     local px, py = centerOf(rooms[1])
-    player = {x = px, y = py, district = currentDistrict, unit = battle.createUnit(enemies.hero)}
+        
+    local playerUnit = state.getPlayerUnit()
+
+    assert(
+        playerUnit,
+        "共有プレイヤーが初期化されていません"
+    )
+
+    player = {
+        x = px,
+        y = py,
+        district = currentDistrict,
+        unit = playerUnit
+    }
+    
     status.clearStatusGauges(player.unit)
     placeStairs()
     createDungeonEnemies()
