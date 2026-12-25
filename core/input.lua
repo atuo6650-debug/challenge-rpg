@@ -1,4 +1,3 @@
-
 -- core/input.lua
 -- キーボードとタッチ操作の共通入力管理。
 -- 入力方式の優先制御と押下・解放状態を管理する。
@@ -27,6 +26,35 @@ local touchKeys = {}
 
 -- 同じ仮想キーを押しているタッチ数
 local touchKeyCounts = {}
+
+-- 方向入力の長押し設定（現実時間の秒数）
+local REPEAT_DELAY = 0.35
+local REPEAT_INTERVAL = 0.15
+
+local directionKeys = {
+    up = true,
+    down = true,
+    left = true,
+    right = true,
+
+    w = true,
+    s = true,
+    a = true,
+    d = true
+}
+
+-- 繰り返し入力の状態
+local repeatKey = nil
+local repeatElapsed = 0
+local repeatStarted = false
+local repeatSuppressed = false
+
+local function clearRepeat()
+    repeatKey = nil
+    repeatElapsed = 0
+    repeatStarted = false
+    repeatSuppressed = false
+end
 
 -- 現在の優先方式が入力中か確認する。
 local function hasActiveInput()
@@ -65,16 +93,94 @@ local function selectInputMode(mode)
         return false
     end
 
-    -- 入力方式の切り替え時に論理的な押下状態をクリアする。
     pressedKeys = {}
     pressedTouches = {}
     touchKeys = {}
     touchKeyCounts = {}
 
-    -- 入力方式を変更する。
+    clearRepeat()
+
     inputMode = mode
 
     return true
+end
+
+-- 現在押されている方向キーを取得する。
+-- 複数方向が同時に押されている場合は繰り返さない。
+local function getRepeatDirection()
+    local found = nil
+
+    for key in pairs(directionKeys) do
+        local down = false
+
+        if inputMode == "keyboard" then
+            down = pressedKeys[key] == true
+        elseif inputMode == "touch" then
+            down = (touchKeyCounts[key] or 0) > 0
+        end
+
+        if down then
+            if found then
+                return nil
+            end
+
+            found = key
+        end
+    end
+
+    return found
+end
+
+-- 長押しによる方向入力を更新する。
+-- allowMovement: 現在の場面で連続移動を許可するか
+-- holdMovementEnabled: 共通の長押し設定がONか
+-- dtは入力間隔の計測だけに使用する。
+function M.updateRepeat(dt, allowMovement, holdMovementEnabled)
+    local key = getRepeatDirection()
+
+    if not key then
+        clearRepeat()
+        return
+    end
+
+    if repeatKey ~= key then
+        clearRepeat()
+        repeatKey = key
+    end
+
+    -- キーボードとタッチに同じ設定を適用する。
+    local enabled =
+        allowMovement == true
+        and holdMovementEnabled == true
+
+    -- 無効になったときは、押し続けていても再開しない。
+    -- 方向キーの解放後、改めて押す必要がある。
+    if not enabled then
+        repeatElapsed = 0
+        repeatStarted = false
+        repeatSuppressed = true
+        return
+    end
+
+    if repeatSuppressed then
+        return
+    end
+
+    repeatElapsed = repeatElapsed + dt
+
+    local interval = REPEAT_INTERVAL
+    if not repeatStarted then
+        interval = REPEAT_DELAY
+    end
+
+    if repeatElapsed >= interval then
+        repeatElapsed = 0
+        repeatStarted = true
+
+        -- 既存のシーン入力を再利用する。
+        -- 移動やゲーム内時間はここでは処理しない。
+        dispatchKeypressed(key)
+    end
 end
 
 -- キーボード入力
@@ -83,19 +189,16 @@ function M.keypressed(key, isrepeat)
         return false, false
     end
 
-    -- シーン切り替え前から押されていたキーは無視する。
     if blockedKeys[key] then
         return false, false
     end
 
-    -- 同じキーの重複押下を防ぐ。
     if pressedKeys[key] then
         return false, false
     end
 
     local switched = selectInputMode("keyboard")
 
-    -- 他方式が優先中なら受け付けない。
     if inputMode ~= "keyboard" then
         return false, false
     end
@@ -116,7 +219,6 @@ function M.keyreleased(key)
         return false
     end
 
-    -- シーン切り替え前のキー解放を処理する。
     if blockedKeys[key] then
         blockedKeys[key] = nil
         return true
@@ -127,6 +229,11 @@ function M.keyreleased(key)
     end
 
     pressedKeys[key] = nil
+
+    if repeatKey == key then
+        clearRepeat()
+    end
+
     dispatchKeyreleased(key)
 
     return true
@@ -139,7 +246,6 @@ function M.touchpressed(id, key)
         return false, false
     end
 
-    -- シーン切り替え前から押されていた指は無視する。
     if blockedTouches[id] then
         return false, false
     end
@@ -215,6 +321,11 @@ function M.touchreleased(id)
 
         if count <= 0 then
             touchKeyCounts[key] = nil
+
+            if repeatKey == key then
+                clearRepeat()
+            end
+
             dispatchKeyreleased(key)
         else
             touchKeyCounts[key] = count
@@ -236,11 +347,12 @@ function M.clearStates()
         blockedTouches[id] = true
     end
 
-    -- 論理的な押下状態をクリアする。
     pressedKeys = {}
     pressedTouches = {}
     touchKeys = {}
     touchKeyCounts = {}
+
+    clearRepeat()
 
     -- inputModeは維持する。
 end
