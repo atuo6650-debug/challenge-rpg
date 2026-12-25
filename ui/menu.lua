@@ -1,8 +1,10 @@
+
 -- ui/menu.lua
 -- 共通メニューの表示、選択、項目登録を担当する。
 -- ゲーム処理やシーン切り替え処理は行わない。
 
 local timeUi = require("ui.time")
+local state = require("core.state")
 
 local M = {}
 
@@ -17,26 +19,50 @@ local registeredItems = {
     {
         id = "return_world",
         label = "ワールドマップへ戻る"
+    },
+    {
+        id = "touch_settings",
+        label = "タッチ操作設定"
     }
 }
 
 -- 各シーンで表示する項目のID。
--- 項目の表示名や実行処理はここには登録しない。
 local visibleItemIdsByScene = {
     world = {
+        touch_settings = true
     },
 
     dungeon = {
         return_town = true,
-        return_world = true
+        return_world = true,
+        touch_settings = true
     },
 
     final_dungeon = {
-        return_world = true
+        return_world = true,
+        touch_settings = true
     },
 
     town = {
-        return_world = true
+        return_world = true,
+        touch_settings = true
+    }
+}
+
+-- タッチ操作設定の項目。
+-- 設定値そのものは core/state.lua で管理する。
+local touchSettingItems = {
+    {
+        id = "holdMovement",
+        label = "長押し移動"
+    },
+    {
+        id = "showButtons",
+        label = "タッチボタン表示"
+    },
+    {
+        id = "back",
+        label = "戻る"
     }
 }
 
@@ -45,8 +71,12 @@ local currentSceneId = nil
 local selectedIndex = 1
 local selectedId = nil
 
+-- 現在表示しているメニュー画面。
+-- main: 通常メニュー
+-- touch_settings: タッチ操作設定
+local currentPage = "main"
+
 -- 指定シーンで表示する項目を取得する。
--- 共通登録順に取り出すため、シーンが違っても基本表示順は同じ。
 function M.getItems(sceneId)
     local visibleIds = visibleItemIdsByScene[sceneId]
 
@@ -65,6 +95,15 @@ function M.getItems(sceneId)
     return items
 end
 
+-- 現在の画面に表示する項目を取得する。
+local function getCurrentItems()
+    if currentPage == "touch_settings" then
+        return touchSettingItems
+    end
+
+    return M.getItems(currentSceneId)
+end
+
 -- メニューが開いているか取得する。
 function M.isOpen()
     return menuOpen
@@ -81,6 +120,7 @@ function M.open(sceneId)
     end
 
     currentSceneId = sceneId
+    currentPage = "main"
     selectedIndex = 1
     selectedId = nil
     menuOpen = true
@@ -91,6 +131,8 @@ end
 -- メニューを閉じる。
 function M.close()
     menuOpen = false
+    currentPage = "main"
+    selectedIndex = 1
 end
 
 -- メニューを開閉する。
@@ -112,6 +154,26 @@ function M.takeSelection()
     return result
 end
 
+-- 通常メニューへ戻る。
+local function returnToMainMenu()
+    currentPage = "main"
+    selectedIndex = 1
+end
+
+-- 設定項目を決定する。
+local function selectTouchSetting(item)
+    if item.id == "back" then
+        returnToMainMenu()
+        return
+    end
+
+    local value = state.getTouchSetting(item.id)
+
+    if type(value) == "boolean" then
+        state.setTouchSetting(item.id, not value)
+    end
+end
+
 -- メニューのキー入力を処理する。
 -- メニューが開いている場合は true を返す。
 function M.keypressed(key)
@@ -119,14 +181,26 @@ function M.keypressed(key)
         return false
     end
 
-    local items = M.getItems(currentSceneId)
-    local itemCount = #items
-
-    -- メニューを閉じる。
-    if key == "escape" or key == "m" then
+    -- Mキーではメニュー全体を閉じる。
+    if key == "m" then
         M.close()
         return true
     end
+
+    -- Escapeでは設定画面から戻る。
+    -- 通常メニューの場合は閉じる。
+    if key == "escape" then
+        if currentPage == "touch_settings" then
+            returnToMainMenu()
+        else
+            M.close()
+        end
+
+        return true
+    end
+
+    local items = getCurrentItems()
+    local itemCount = #items
 
     -- 項目がない場合も、メニュー操作を優先する。
     if itemCount == 0 then
@@ -162,15 +236,51 @@ function M.keypressed(key)
 
         local item = items[selectedIndex]
 
-        if item then
-            selectedId = item.id
-            M.close()
+        if not item then
+            return true
         end
+
+        -- タッチ操作設定画面。
+        if currentPage == "touch_settings" then
+            selectTouchSetting(item)
+            return true
+        end
+
+        -- 通常メニューから設定画面へ移動。
+        if item.id == "touch_settings" then
+            currentPage = "touch_settings"
+            selectedIndex = 1
+            return true
+        end
+
+        -- 既存のシーン固有項目。
+        selectedId = item.id
+        M.close()
 
         return true
     end
 
     return true
+end
+
+-- メニュー項目の表示名を取得する。
+local function getItemLabel(item)
+    if currentPage ~= "touch_settings" then
+        return item.label
+    end
+
+    if item.id == "back" then
+        return item.label
+    end
+
+    local value = state.getTouchSetting(item.id)
+    local settingText = "OFF"
+
+    if value == true then
+        settingText = "ON"
+    end
+
+    return item.label .. "：" .. settingText
 end
 
 -- メニューを描画する。
@@ -180,7 +290,7 @@ function M.draw(totalSeconds)
         return
     end
 
-    local items = M.getItems(currentSceneId)
+    local items = getCurrentItems()
 
     local screenWidth, screenHeight =
         love.graphics.getDimensions()
@@ -200,10 +310,24 @@ function M.draw(totalSeconds)
     love.graphics.rectangle("line", x, y, width, height)
 
     -- タイトル
-    love.graphics.print("メニュー", x + 16, y + 14)
+    if currentPage == "touch_settings" then
+        love.graphics.print(
+            "タッチ操作設定",
+            x + 16,
+            y + 14
+        )
+    else
+        love.graphics.print(
+            "メニュー",
+            x + 16,
+            y + 14
+        )
+    end
 
-    -- フル時間表示
-    if type(totalSeconds) == "number" then
+    -- 通常メニューのフル時間表示
+    if currentPage == "main"
+        and type(totalSeconds) == "number" then
+
         local dateTime =
             timeUi.formatDateTimeWithYear(totalSeconds)
 
@@ -228,7 +352,7 @@ function M.draw(totalSeconds)
             end
 
             love.graphics.print(
-                prefix .. item.label,
+                prefix .. getItemLabel(item),
                 x + 16,
                 itemY
             )
