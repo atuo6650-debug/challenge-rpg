@@ -13,6 +13,35 @@ M.worldTime = {
 -- 座標は各シーンで管理する。
 local playerUnit = nil
 
+-- タッチ操作設定。
+-- シーンを切り替えても設定値を共有する。
+local touchSettings = {
+    holdMovement = false,
+    showButtons = true
+}
+
+-- タッチ操作設定を取得する。
+-- 未登録の設定名の場合は nil を返す。
+function M.getTouchSetting(key)
+    return touchSettings[key]
+end
+
+-- タッチ操作設定を変更する。
+-- 登録済みの設定名と boolean 型の値だけを受け付ける。
+function M.setTouchSetting(key, value)
+    if touchSettings[key] == nil then
+        return false
+    end
+
+    if type(value) ~= "boolean" then
+        return false
+    end
+
+    touchSettings[key] = value
+
+    return true
+end
+
 --- 共有プレイヤーを取得する
 -- @return table|nil プレイヤーの実体
 function M.getPlayerUnit()
