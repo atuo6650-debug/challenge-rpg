@@ -159,47 +159,53 @@ function M.isDoubleTapAt(x, y, currentTime)
 end
 
 -- タッチボタンを描画する。
-function M.draw()
+-- showButtonsがfalseでもMENUは表示する。
+-- 非表示にしてもタッチ判定は無効にしない。
+function M.draw(showButtons)
     local buttons, radius = getButtons()
 
     local font = love.graphics.getFont()
     local fontHeight = font:getHeight()
 
     for _, button in ipairs(buttons) do
-        -- ボタン背景
-        love.graphics.setColor(0.1, 0.1, 0.1, 0.65)
+        -- MENUは常に表示する。
+        -- その他のボタンは表示設定に従う。
+        if button.key == "m" or showButtons == true then
+            -- ボタン背景
+            love.graphics.setColor(0.1, 0.1, 0.1, 0.65)
 
-        love.graphics.circle(
-            "fill",
-            button.x,
-            button.y,
-            radius
-        )
+            love.graphics.circle(
+                "fill",
+                button.x,
+                button.y,
+                radius
+            )
 
-        -- ボタン枠
-        love.graphics.setColor(1, 1, 1, 0.85)
-        love.graphics.setLineWidth(2)
+            -- ボタン枠
+            love.graphics.setColor(1, 1, 1, 0.85)
+            love.graphics.setLineWidth(2)
 
-        love.graphics.circle(
-            "line",
-            button.x,
-            button.y,
-            radius
-        )
+            love.graphics.circle(
+                "line",
+                button.x,
+                button.y,
+                radius
+            )
 
-        -- ボタン文字
-        love.graphics.setColor(1, 1, 1, 1)
+            -- ボタン文字
+            love.graphics.setColor(1, 1, 1, 1)
 
-        love.graphics.printf(
-            button.label,
-            button.x - radius,
-            button.y - fontHeight / 2,
-            radius * 2,
-            "center"
-        )
+            love.graphics.printf(
+                button.label,
+                button.x - radius,
+                button.y - fontHeight / 2,
+                radius * 2,
+                "center"
+            )
+        end
     end
 
-    -- 描画色を初期状態に戻す
+    -- 描画色を初期状態に戻す。
     love.graphics.setColor(1, 1, 1, 1)
 end
 

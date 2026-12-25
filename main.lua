@@ -1,4 +1,3 @@
-
 -- main.lua
 -- LÖVE2D のエントリーポイント。
 -- 入力イベントは core.input に集約する。
@@ -7,6 +6,7 @@
 local scene = require("core.scene")
 local game = require("core.game")
 local input = require("core.input")
+local state = require("core.state")
 local touchControls = require("ui.touch_controls")
 local inputNotice = require("ui.input_notice")
 
@@ -66,7 +66,7 @@ end
 
 -- タッチ入力開始
 function love.touchpressed(id, x, y, dx, dy, pressure)
-    -- 既存の7ボタンを判定する。
+    -- 非表示のボタンも含めて位置を判定する。
     local key = touchControls.getKeyAt(x, y)
 
     -- 共通入力管理へタッチ開始を渡す。
@@ -88,7 +88,7 @@ function love.touchpressed(id, x, y, dx, dy, pressure)
         return
     end
 
-            -- ボタン範囲外のタッチをダブルタップ判定する。
+    -- ボタン範囲外のタッチをダブルタップ判定する。
     if touchControls.isDoubleTapAt(x, y) then
         local currentScene = scene.getCurrentId()
 
@@ -112,8 +112,14 @@ function love.draw()
     -- 現在のシーンを描画する。
     scene.draw()
 
-    -- タッチボタンを重ねて描画する。
-    touchControls.draw()
+    -- キーボード優先時は、設定がONでもMENU以外を隠す。
+    -- それ以外では、タッチボタン表示設定に従う。
+    local showButtons =
+        input.getInputMode() ~= "keyboard"
+        and state.getTouchSetting("showButtons") == true
+
+    -- 表示状態だけを渡す。タッチ判定には影響させない。
+    touchControls.draw(showButtons)
 
     -- 入力方式の通知を描画する。
     inputNotice.draw()
