@@ -35,7 +35,12 @@ local directionKeys = {
     up = true,
     down = true,
     left = true,
-    right = true
+    right = true,
+
+    w = true,
+    s = true,
+    a = true,
+    d = true
 }
 
 -- 繰り返し入力の状態
