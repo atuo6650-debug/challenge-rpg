@@ -385,6 +385,12 @@ local function updateBattleTick()
     end
 end
 
+-- 長押しによる連続移動が可能な状態か取得する。
+-- シーン共通のメニュー状態は、呼び出し側で判定する。
+function M.canRepeatMovement()
+    return mode == "dungeon" and player ~= nil
+end
+
 function M.update(dt)
     if mode == "town" then return end
 
