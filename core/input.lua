@@ -128,9 +128,9 @@ end
 
 -- 長押しによる方向入力を更新する。
 -- allowMovement: 現在の場面で連続移動を許可するか
--- touchHoldEnabled: タッチの長押し設定がONか
+-- holdMovementEnabled: 共通の長押し設定がONか
 -- dtは入力間隔の計測だけに使用する。
-function M.updateRepeat(dt, allowMovement, touchHoldEnabled)
+function M.updateRepeat(dt, allowMovement, holdMovementEnabled)
     local key = getRepeatDirection()
 
     if not key then
@@ -143,11 +143,10 @@ function M.updateRepeat(dt, allowMovement, touchHoldEnabled)
         repeatKey = key
     end
 
-    local enabled = allowMovement == true
-
-    if inputMode == "touch" and touchHoldEnabled ~= true then
-        enabled = false
-    end
+    -- キーボードとタッチに同じ設定を適用する。
+    local enabled =
+        allowMovement == true
+        and holdMovementEnabled == true
 
     -- 無効になったときは、押し続けていても再開しない。
     -- 方向キーの解放後、改めて押す必要がある。
