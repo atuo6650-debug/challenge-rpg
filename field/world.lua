@@ -105,6 +105,12 @@ function M.getPlayerPosition()
     }
 end
 
+-- 長押しによる連続移動が可能な状態か取得する。
+-- シーン共通のメニュー状態は、呼び出し側で判定する。
+function M.canRepeatMovement()
+    return playerPosition ~= nil
+end
+
 -- 座標がマップ内にあるか確認する
 function M.inBounds(x, y)
     return type(x) == "number"

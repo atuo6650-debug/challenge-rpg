@@ -7,6 +7,7 @@ local scene = require("core.scene")
 local game = require("core.game")
 local input = require("core.input")
 local state = require("core.state")
+local menu = require("ui.menu")
 local touchControls = require("ui.touch_controls")
 local inputNotice = require("ui.input_notice")
 
@@ -43,6 +44,30 @@ end
 function love.update(dt)
     -- 現在のシーンを更新する。
     scene.update(dt)
+
+    -- 長押しによる連続移動が可能か確認する。
+    local allowMovement = false
+
+    -- メニューが開いている間は連続移動させない。
+    if not menu.isOpen() then
+        local currentSceneId = scene.getCurrentId()
+
+        if currentSceneId == "world" then
+            -- ワールドマップ
+            allowMovement = world.canRepeatMovement()
+
+        elseif currentSceneId == "dungeon" then
+            -- 通常ダンジョン
+            allowMovement = dungeon.canRepeatMovement()
+        end
+    end
+
+    -- キーボードとタッチに共通の長押し設定を適用する。
+    input.updateRepeat(
+        dt,
+        allowMovement,
+        state.getTouchSetting("holdMovement")
+    )
 
     -- 入力方式通知の表示時間を更新する。
     -- ゲーム内時間には影響しない。
