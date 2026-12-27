@@ -132,6 +132,12 @@ local function recordManualPress(key)
             repeatElapsed = 0
             repeatStarted = false
             repeatSuppressed = true
+
+            -- 連続移動が有効になったことを通知する。
+            local notice = require("ui.input_notice")
+            notice.showMessage(
+                "1秒以内に同じ方向への入力が3回以上あったため、連続移動を有効にしました。"
+            )
         end
 
         clearTapHistory()
