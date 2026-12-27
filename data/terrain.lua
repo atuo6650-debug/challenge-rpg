@@ -41,8 +41,8 @@ M.definitions = {
 
 -- 面積比率（街道・ラストダンジョンを除く）
 M.areaRatio = {
-    grassland = 2,
-    forest = 1,
+    grassland = 6,
+    forest = 2,
     mountain = 1
 }
 
