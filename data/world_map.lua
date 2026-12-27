@@ -271,19 +271,7 @@ function M.createFixedMap(options)
             - grassCount
             - forestCount
 
-         -- 同じ優先順位のタイルをランダムにする。
-        local shuffled = random.shuffle(tiles)
-        local randomOrder = {}
-
-        for i, tile in ipairs(shuffled) do
-            local key = tostring(tile.x)
-                .. ":"
-                .. tostring(tile.y)
-
-            randomOrder[key] = i
-        end
-
-                -- 各タイルの渦巻き順を取得する。
+        -- 各タイルの渦巻き順を取得する。
         for _, tile in ipairs(tiles) do
             local key = tostring(tile.x)
                 .. ":"
@@ -296,8 +284,6 @@ function M.createFixedMap(options)
                 tile.y,
                 options
             )
-
-            tile.randomOrder = randomOrder[key] or 0
         end
 
         -- 草地を配置する。
@@ -314,11 +300,7 @@ function M.createFixedMap(options)
                 return a.nearRoad
             end
 
-            if a.spiralIndex ~= b.spiralIndex then
-                return a.spiralIndex > b.spiralIndex
-            end
-
-            return a.randomOrder < b.randomOrder
+            return a.spiralIndex > b.spiralIndex
         end)
 
         local assigned = {}
@@ -354,11 +336,7 @@ function M.createFixedMap(options)
         end
 
         table.sort(mountainTiles, function(a, b)
-            if a.spiralIndex ~= b.spiralIndex then
-                return a.spiralIndex < b.spiralIndex
-            end
-
-            return a.randomOrder < b.randomOrder
+            return a.spiralIndex < b.spiralIndex
         end)
 
         for i = 1, mountainCount do
