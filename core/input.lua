@@ -296,9 +296,6 @@ function M.keypressed(key, isrepeat)
     return true, switched
 end
 
-    return true, switched
-end
-
 -- キーボード解放
 function M.keyreleased(key)
     if type(key) ~= "string" then
@@ -327,6 +324,34 @@ end
 
 -- タッチ入力開始
 -- keyは仮想キー名。ボタン外ならnil。
+function M.touchpressed(id, key)
+    if id == nil then
+        return false, false
+    end
+
+    if blockedTouches[id] then
+        return false, false
+    end
+
+    if pressedTouches[id] then
+        return false, false
+    end
+
+    local switched = selectInputMode("touch")
+
+    if inputMode ~= "touch" then
+        return false, false
+    end
+
+    pressedTouches[id] = true
+
+    if key then
+        M.touchKeypressed(id, key)
+    end
+
+    return true, switched
+end
+
 -- タッチによる仮想キー押下
 -- ダブルタップなどの追加操作にも使用できる。
 function M.touchKeypressed(id, key)
