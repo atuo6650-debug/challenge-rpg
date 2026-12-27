@@ -379,32 +379,6 @@ function M.touchKeypressed(id, key)
     return true
 end
 
--- タッチによる仮想キー押下
--- ダブルタップなどの追加操作にも使用できる。
-function M.touchKeypressed(id, key)
-    if inputMode ~= "touch"
-        or not pressedTouches[id]
-        or type(key) ~= "string" then
-        return false
-    end
-
-    if touchKeys[id] then
-        return false
-    end
-
-    touchKeys[id] = key
-
-    local count = touchKeyCounts[key] or 0
-    touchKeyCounts[key] = count + 1
-
-    -- 最初の指が押したときだけキー入力を送る。
-    if count == 0 then
-        dispatchKeypressed(key)
-    end
-
-    return true
-end
-
 -- タッチ入力終了
 function M.touchreleased(id)
     if id == nil then
