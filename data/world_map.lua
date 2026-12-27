@@ -63,43 +63,73 @@ local function copyTerrainMap(source, width, height)
 end
 
 
--- ラストダンジョンを中心とした四角い渦巻きの順番を取得する。
--- 内側ほど小さい値、外側ほど大きい値になる。
--- ラストダンジョンを中心とした四角い渦巻きの順番を取得する。
--- 内側ほど小さい値、外側ほど大きい値になる。
-local function getSpiralIndex(x, y, centerX, centerY)
-    local dx = x - centerX
-    local dy = y - centerY
+-- ラストダンジョンを中心とした連続した渦巻き順を作成する。
+-- 中心から右・下・左・上の順に進む。
+local function createSpiralIndexMap(
+    width,
+    height,
+    centerX,
+    centerY
+)
+    local indexMap = {}
+    local index = 0
+    local count = 0
 
-    local ring = math.max(
-        math.abs(dx),
-        math.abs(dy)
-    )
+    local x = centerX
+    local y = centerY
 
-    if ring == 0 then
-        return 0
+    local function addIndex()
+        if x >= 1 and x <= width
+            and y >= 1 and y <= height then
+
+            local key = tostring(x)
+                .. ":"
+                .. tostring(y)
+
+            if not indexMap[key] then
+                index = index + 1
+                indexMap[key] = index
+                count = count + 1
+            end
+        end
     end
 
-    -- 四角い渦巻きの外周上での位置を取得する。
-    local position
+    -- 中心タイルを登録する。
+    addIndex()
 
-    if dx == ring and dy >= -ring then
-        position = dy + ring
+    local directions = {
+        {x = 1, y = 0},
+        {x = 0, y = 1},
+        {x = -1, y = 0},
+        {x = 0, y = -1}
+    }
 
-    elseif dy == ring then
-        position = 2 * ring + (ring - dx)
+    local directionIndex = 1
+    local stepLength = 1
 
-    elseif dx == -ring then
-        position = 4 * ring + (ring - dy)
+    -- マップ内の全タイルに順番を付ける。
+    while count < width * height do
+        for _ = 1, 2 do
+            local direction = directions[directionIndex]
 
-    else
-        position = 6 * ring + (dx + ring)
+            for _ = 1, stepLength do
+                x = x + direction.x
+                y = y + direction.y
+
+                addIndex()
+            end
+
+            directionIndex = directionIndex + 1
+
+            if directionIndex > #directions then
+                directionIndex = 1
+            end
+        end
+
+        stepLength = stepLength + 1
     end
 
-    -- 内側のリングまでのタイル数を加算する。
-    return 1
-        + 4 * (ring - 1) * ring
-        + position
+    return indexMap
 end
 
 -- 街道に隣接しているタイルか確認する。
@@ -218,6 +248,13 @@ function M.createFixedMap(options)
         centerY = math.floor(height / 2)
     end
 
+    local spiralIndexMap = createSpiralIndexMap(
+        width,
+        height,
+        centerX,
+        centerY
+    )
+
     -- 地区ごとに地形を割り当てる。
     for _, tiles in pairs(districts) do
         local totalTiles = #tiles
@@ -246,14 +283,13 @@ function M.createFixedMap(options)
             randomOrder[key] = i
         end
 
-        -- 各タイルの渦巻き順を計算する。
+                -- 各タイルの渦巻き順を取得する。
         for _, tile in ipairs(tiles) do
-            tile.spiralIndex = getSpiralIndex(
-                tile.x,
-                tile.y,
-                centerX,
-                centerY
-            )
+            local key = tostring(tile.x)
+                .. ":"
+                .. tostring(tile.y)
+
+            tile.spiralIndex = spiralIndexMap[key] or 0
 
             tile.nearRoad = isNearRoad(
                 tile.x,
@@ -261,9 +297,7 @@ function M.createFixedMap(options)
                 options
             )
 
-            tile.randomOrder = randomOrder[
-                tostring(tile.x) .. ":" .. tostring(tile.y)
-            ] or 0
+            tile.randomOrder = randomOrder[key] or 0
         end
 
         -- 草地を配置する。
