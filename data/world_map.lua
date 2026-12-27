@@ -62,6 +62,103 @@ local function copyTerrainMap(source, width, height)
     return result
 end
 
+
+-- ラストダンジョンを中心とした連続した渦巻き順を作成する。
+-- 中心から右・下・左・上の順に進む。
+local function createSpiralIndexMap(
+    width,
+    height,
+    centerX,
+    centerY
+)
+    local indexMap = {}
+    local index = 0
+    local count = 0
+
+    local x = centerX
+    local y = centerY
+
+    local function addIndex()
+        if x >= 1 and x <= width
+            and y >= 1 and y <= height then
+
+            local key = tostring(x)
+                .. ":"
+                .. tostring(y)
+
+            if not indexMap[key] then
+                index = index + 1
+                indexMap[key] = index
+                count = count + 1
+            end
+        end
+    end
+
+    -- 中心タイルを登録する。
+    addIndex()
+
+    local directions = {
+        {x = 1, y = 0},
+        {x = 0, y = 1},
+        {x = -1, y = 0},
+        {x = 0, y = -1}
+    }
+
+    local directionIndex = 1
+    local stepLength = 1
+
+    -- マップ内の全タイルに順番を付ける。
+    while count < width * height do
+        for _ = 1, 2 do
+            local direction = directions[directionIndex]
+
+            for _ = 1, stepLength do
+                x = x + direction.x
+                y = y + direction.y
+
+                addIndex()
+            end
+
+            directionIndex = directionIndex + 1
+
+            if directionIndex > #directions then
+                directionIndex = 1
+            end
+        end
+
+        stepLength = stepLength + 1
+    end
+
+    return indexMap
+end
+
+-- 街道に隣接しているタイルか確認する。
+-- 上下左右の4方向を対象にする。
+local function isNearRoad(x, y, options)
+    if not options.isRoad then
+        return false
+    end
+
+    local directions = {
+        {x = 0, y = -1},
+        {x = 0, y = 1},
+        {x = -1, y = 0},
+        {x = 1, y = 0}
+    }
+
+    for _, direction in ipairs(directions) do
+        if options.isRoad(
+            x + direction.x,
+            y + direction.y
+        ) then
+            return true
+        end
+    end
+
+    return false
+end
+
+
 -- 4地区に分けて地形をランダム配置する。
 -- options:
 --   width          マップ幅
@@ -73,6 +170,7 @@ end
 --
 -- 戻り値:
 --   terrainMap, 地形ごとのタイル数
+
 function M.createFixedMap(options)
     options = options or {}
 
@@ -97,7 +195,7 @@ function M.createFixedMap(options)
     end
 
     -- 4地区それぞれの候補タイルを集める。
-  local districts = {
+    local districts = {
         north_west = {},
         north_east = {},
         south_west = {},
@@ -135,10 +233,31 @@ function M.createFixedMap(options)
         mountain = 0
     }
 
-    -- 地区ごとに候補をシャッフルし、地形を割り当てる。
+    -- ラストダンジョンを渦巻きの中心とする。
+    local centerX
+    local centerY
+
+    if options.finalDungeon then
+        centerX = options.finalDungeon.x
+            + math.floor(options.finalDungeon.width / 2)
+
+        centerY = options.finalDungeon.y
+            + math.floor(options.finalDungeon.height / 2)
+    else
+        centerX = math.floor(width / 2)
+        centerY = math.floor(height / 2)
+    end
+
+    local spiralIndexMap = createSpiralIndexMap(
+        width,
+        height,
+        centerX,
+        centerY
+    )
+
+    -- 地区ごとに地形を割り当てる。
     for _, tiles in pairs(districts) do
-        local shuffled = random.shuffle(tiles)
-        local totalTiles = #shuffled
+        local totalTiles = #tiles
 
         local grassCount = math.floor(
             totalTiles * ratio.grassland / totalRatio
@@ -152,31 +271,109 @@ function M.createFixedMap(options)
             - grassCount
             - forestCount
 
-        for i, tile in ipairs(shuffled) do
-            local terrainType
+        -- 各タイルの渦巻き順を取得する。
+        for _, tile in ipairs(tiles) do
+            local key = tostring(tile.x)
+                .. ":"
+                .. tostring(tile.y)
 
-            if i <= grassCount then
-                terrainType = terrainData.types.GRASSLAND
+            tile.spiralIndex = spiralIndexMap[key] or 0
+
+            tile.nearRoad = isNearRoad(
+                tile.x,
+                tile.y,
+                options
+            )
+        end
+
+        -- 草地を配置する。
+        -- 街道に隣接するタイルを優先し、
+        -- その後は渦巻きの外側から内側へ配置する。
+        local grassTiles = {}
+
+        for _, tile in ipairs(tiles) do
+            table.insert(grassTiles, tile)
+        end
+
+        table.sort(grassTiles, function(a, b)
+            if a.nearRoad ~= b.nearRoad then
+                return a.nearRoad
+            end
+
+            return a.spiralIndex > b.spiralIndex
+        end)
+
+        local assigned = {}
+
+        for i = 1, grassCount do
+            local tile = grassTiles[i]
+
+            if tile then
+                terrainMap[tile.y][tile.x] =
+                    terrainData.types.GRASSLAND
+
+                assigned[
+                    tostring(tile.x) .. ":" .. tostring(tile.y)
+                ] = true
+
                 totalCounts.grassland =
                     totalCounts.grassland + 1
+            end
+        end
 
-            elseif i <= grassCount + forestCount then
-                terrainType = terrainData.types.FOREST
-                totalCounts.forest =
-                    totalCounts.forest + 1
+        -- 山地を配置する。
+        -- ラストダンジョンに近い内側から外側へ配置する。
+        local mountainTiles = {}
 
-            else
-                terrainType = terrainData.types.MOUNTAIN
+        for _, tile in ipairs(tiles) do
+            local key = tostring(tile.x)
+                .. ":"
+                .. tostring(tile.y)
+
+            if not assigned[key] then
+                table.insert(mountainTiles, tile)
+            end
+        end
+
+        table.sort(mountainTiles, function(a, b)
+            return a.spiralIndex < b.spiralIndex
+        end)
+
+        for i = 1, mountainCount do
+            local tile = mountainTiles[i]
+
+            if tile then
+                terrainMap[tile.y][tile.x] =
+                    terrainData.types.MOUNTAIN
+
+                assigned[
+                    tostring(tile.x) .. ":" .. tostring(tile.y)
+                ] = true
+
                 totalCounts.mountain =
                     totalCounts.mountain + 1
             end
+        end
 
-            terrainMap[tile.y][tile.x] = terrainType
+        -- 残ったタイルを森林にする。
+        for _, tile in ipairs(tiles) do
+            local key = tostring(tile.x)
+                .. ":"
+                .. tostring(tile.y)
+
+            if not assigned[key] then
+                terrainMap[tile.y][tile.x] =
+                    terrainData.types.FOREST
+
+                totalCounts.forest =
+                    totalCounts.forest + 1
+            end
         end
     end
 
     return terrainMap, totalCounts
 end
+
 
 -- 地形変化の対象となる組み合わせか確認する。
 local function isChangeablePair(typeA, typeB)
