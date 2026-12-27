@@ -170,7 +170,15 @@ local function selectTouchSetting(item)
     local value = state.getTouchSetting(item.id)
 
     if type(value) == "boolean" then
-        state.setTouchSetting(item.id, not value)
+        local changed = state.setTouchSetting(item.id, not value)
+
+        if changed
+            and item.id == "holdMovement"
+            and value == true then
+
+            local notice = require("ui.input_notice")
+            notice.showMessage("連続移動を無効にしました。")
+        end
     end
 end
 

@@ -56,6 +56,94 @@ local function clearRepeat()
     repeatSuppressed = false
 end
 
+-- 連続入力による長押し移動の自動有効化
+local TAP_WINDOW = 1.0
+local TAP_COUNT = 3
+
+local tapDirection = nil
+local tapTimes = {}
+
+local directionAliases = {
+    up = "up",
+    w = "up",
+    down = "down",
+    s = "down",
+    left = "left",
+    a = "left",
+    right = "right",
+    d = "right"
+}
+
+local function clearTapHistory()
+    tapDirection = nil
+    tapTimes = {}
+end
+
+-- 手動で押し始めた入力だけを記録する。
+-- 自動リピートからは呼び出さない。
+local function recordManualPress(key)
+    local state = require("core.state")
+    local scene = require("core.scene")
+    local menu = require("ui.menu")
+
+    local direction = directionAliases[key]
+
+    if not direction
+        or menu.isOpen()
+        or state.getTouchSetting("holdMovement") ~= false then
+        clearTapHistory()
+        return
+    end
+
+    local sceneId = scene.getCurrentId()
+    local allowed = false
+
+    if sceneId == "world" then
+        allowed = require("field.world").canRepeatMovement()
+    elseif sceneId == "dungeon" then
+        allowed = require("dungeon.base").canRepeatMovement()
+    end
+
+    if not allowed then
+        clearTapHistory()
+        return
+    end
+
+    if tapDirection ~= direction then
+        clearTapHistory()
+        tapDirection = direction
+    end
+
+    local now = love.timer.getTime()
+
+    -- 最初の入力から1秒を超えた記録を除外する。
+    while #tapTimes > 0
+        and now - tapTimes[1] > TAP_WINDOW do
+        table.remove(tapTimes, 1)
+    end
+
+    table.insert(tapTimes, now)
+
+    if #tapTimes >= TAP_COUNT then
+        if state.setTouchSetting("holdMovement", true) then
+            -- 3回目の入力ではリピートを開始しない。
+            -- 解放後の次の押下から長押しを許可する。
+            repeatKey = key
+            repeatElapsed = 0
+            repeatStarted = false
+            repeatSuppressed = true
+
+            -- 連続移動が有効になったことを通知する。
+            local notice = require("ui.input_notice")
+            notice.showMessage(
+                "1秒以内に同じ方向への入力が3回以上あったため、連続移動を有効にしました。"
+            )
+        end
+
+        clearTapHistory()
+    end
+end
+
 -- 現在の優先方式が入力中か確認する。
 local function hasActiveInput()
     if inputMode == "keyboard" then
@@ -207,6 +295,7 @@ function M.keypressed(key, isrepeat)
 
     -- LÖVEのキーリピートイベントは重複処理しない。
     if not isrepeat then
+        recordManualPress(key)
         dispatchKeypressed(key)
     end
 
@@ -289,6 +378,7 @@ function M.touchKeypressed(id, key)
 
     -- 最初の指が押したときだけキー入力を送る。
     if count == 0 then
+        recordManualPress(key)
         dispatchKeypressed(key)
     end
 
@@ -353,6 +443,7 @@ function M.clearStates()
     touchKeyCounts = {}
 
     clearRepeat()
+    clearTapHistory()
 
     -- inputModeは維持する。
 end
