@@ -65,18 +65,11 @@ end
 
 -- ラストダンジョンを中心とした四角い渦巻きの順番を取得する。
 -- 内側ほど小さい値、外側ほど大きい値になる。
-local function getSpiralIndex(x, y, centerX, centerY, rotation)
+-- ラストダンジョンを中心とした四角い渦巻きの順番を取得する。
+-- 内側ほど小さい値、外側ほど大きい値になる。
+local function getSpiralIndex(x, y, centerX, centerY)
     local dx = x - centerX
     local dy = y - centerY
-
-    -- 地区ごとに渦巻きの向きを回転させる。
-    if rotation == 1 then
-        dx, dy = -dy, dx
-    elseif rotation == 2 then
-        dx, dy = -dx, -dy
-    elseif rotation == 3 then
-        dx, dy = dy, -dx
-    end
 
     local ring = math.max(
         math.abs(dx),
@@ -241,10 +234,7 @@ function M.createFixedMap(options)
             - grassCount
             - forestCount
 
-        -- 地区ごとに渦巻きの向きをランダムに決める。
-        local rotation = random.range(0, 3) or 0
-
-        -- 同じ優先順位のタイルをランダムにする。
+         -- 同じ優先順位のタイルをランダムにする。
         local shuffled = random.shuffle(tiles)
         local randomOrder = {}
 
@@ -262,8 +252,7 @@ function M.createFixedMap(options)
                 tile.x,
                 tile.y,
                 centerX,
-                centerY,
-                rotation
+                centerY
             )
 
             tile.nearRoad = isNearRoad(
