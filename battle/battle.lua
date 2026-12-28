@@ -534,6 +534,16 @@ function M.start(playerUnit, enemyUnit, callback, options)
     onBattleEnd = callback
 end
 
+-- 味方ユニット一覧を取得する。
+-- 現在は1人だが、複数人編成に対応するときはここを拡張する。
+function M.getAllies()
+    if not hero then
+        return {}
+    end
+
+    return {hero}
+end
+
 local function finishBattle(result)
     battleEnded = true
     battleResult = result

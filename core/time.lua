@@ -1,3 +1,4 @@
+
 -- core/time.lua: 世界時間の基盤
 local M = {}
 
@@ -16,8 +17,27 @@ M.SECONDS_PER_DAY = 86400
 M.SECONDS_PER_TICK = 10
 
 -- 戦闘中に共通tickを進める現実時間の間隔（秒）。
--- 0.5秒ごとに1 tick進める。
-M.REAL_SECONDS_PER_TICK = 0.5
+-- 最低速度の値を設定する。
+M.REAL_SECONDS_PER_TICK = 0.4
+
+-- 戦闘速度ごとの現実時間の間隔。
+-- 1 = 最低速度
+-- 2 = 速い
+-- 3 = さらに速い
+-- 4 = 最高速度
+local realSecondsPerTickBySpeed = {
+    [1] = 0.4,
+    [2] = 0.2,
+    [3] = 0.1,
+    [4] = 0.05
+}
+
+-- 戦闘速度レベルからtick間隔を取得する。
+-- 不正な値の場合は最低速度を返す。
+function M.getRealSecondsPerTick(speedLevel)
+    return realSecondsPerTickBySpeed[speedLevel]
+        or M.REAL_SECONDS_PER_TICK
+end
 
 -- 秒をtickに変換
 -- @param seconds 秒数
@@ -55,18 +75,18 @@ function M.secondsToDatetime(totalSeconds)
     local seconds = totalSeconds % M.SECONDS_PER_MINUTE
     local totalMinutes = math.floor(totalSeconds / M.SECONDS_PER_MINUTE)
     local minutes = totalMinutes % M.SECONDS_PER_MINUTE
-    
+
     local totalHours = math.floor(totalMinutes / M.SECONDS_PER_MINUTE)
     local hours = totalHours % M.HOURS_PER_DAY
-    
+
     local totalDays = math.floor(totalHours / M.HOURS_PER_DAY)
-    
-    local year = math.floor(totalDays / M.DAYS_PER_YEAR) + 1  -- Y1から開始
+
+    local year = math.floor(totalDays / M.DAYS_PER_YEAR) + 1
     local dayOfYear = (totalDays % M.DAYS_PER_YEAR) + 1
-    
+
     local month = math.floor((dayOfYear - 1) / M.DAYS_PER_MONTH) + 1
     local day = ((dayOfYear - 1) % M.DAYS_PER_MONTH) + 1
-    
+
     return {
         year = year,
         month = month,
@@ -92,16 +112,16 @@ function M.datetimeToSeconds(year, month, day, hour, minute, second)
     hour = hour or 0
     minute = minute or 0
     second = second or 0
-    
+
     local totalDays = (year - 1) * M.DAYS_PER_YEAR
         + (month - 1) * M.DAYS_PER_MONTH
         + (day - 1)
-    
+
     local totalSeconds = totalDays * M.SECONDS_PER_DAY
         + hour * M.SECONDS_PER_HOUR
         + minute * M.SECONDS_PER_MINUTE
         + second
-    
+
     return totalSeconds
 end
 
@@ -111,14 +131,14 @@ end
 function M.getSeason(totalSeconds)
     local datetime = M.secondsToDatetime(totalSeconds)
     local month = datetime.month
-    
+
     if month >= M.SEASONS.SPRING.start_month and month <= M.SEASONS.SPRING.end_month then
         return M.SEASONS.SPRING.name
     elseif month >= M.SEASONS.SUMMER.start_month and month <= M.SEASONS.SUMMER.end_month then
         return M.SEASONS.SUMMER.name
     elseif month >= M.SEASONS.AUTUMN.start_month and month <= M.SEASONS.AUTUMN.end_month then
         return M.SEASONS.AUTUMN.name
-    else  -- 冬 (1～3月)
+    else
         return M.SEASONS.WINTER.name
     end
 end
@@ -129,7 +149,7 @@ end
 function M.getDayPeriod(totalSeconds)
     local datetime = M.secondsToDatetime(totalSeconds)
     local hour = datetime.hour
-    
+
     if hour >= M.DAY_PERIODS.DAY.start_hour and hour <= M.DAY_PERIODS.DAY.end_hour then
         return M.DAY_PERIODS.DAY.name
     else

@@ -1,3 +1,4 @@
+
 -- core/state.lua: 今後、ゲーム進行状況、プレイヤーデータ、共有状態を保持する責務。
 local M = {}
 
@@ -20,6 +21,18 @@ local touchSettings = {
     showButtons = true
 }
 
+-- バトル設定。
+-- シーンや戦闘を切り替えても設定値を維持する。
+-- battleSpeedLevel:
+--   1 = 最低速度（0.4秒ごとに1 tick）
+--   2 = 速い（0.2秒ごとに1 tick）
+--   3 = さらに速い（0.1秒ごとに1 tick）
+--   4 = 最高速度（0.05秒ごとに1 tick）
+local battleSettings = {
+    battleSpeedLevel = 1,
+    hpAutoSlowdownThreshold = 20
+}
+
 -- タッチ操作設定を取得する。
 -- 未登録の設定名の場合は nil を返す。
 function M.getTouchSetting(key)
@@ -38,6 +51,40 @@ function M.setTouchSetting(key, value)
     end
 
     touchSettings[key] = value
+
+    return true
+end
+
+-- バトル設定を取得する。
+-- 未登録の設定名の場合は nil を返す。
+function M.getBattleSetting(key)
+    return battleSettings[key]
+end
+
+-- バトル設定を変更する。
+-- 設定名ごとに許可された値だけを受け付ける。
+function M.setBattleSetting(key, value)
+    if key == "battleSpeedLevel" then
+        if type(value) ~= "number"
+            or value % 1 ~= 0
+            or value < 1
+            or value > 4 then
+            return false
+        end
+
+    elseif key == "hpAutoSlowdownThreshold" then
+        if type(value) ~= "number"
+            or value % 5 ~= 0
+            or value < 5
+            or value > 45 then
+            return false
+        end
+
+    else
+        return false
+    end
+
+    battleSettings[key] = value
 
     return true
 end
