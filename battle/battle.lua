@@ -545,8 +545,6 @@ function M.getAllies()
 end
 
 local function finishBattle(result)
-
-local function finishBattle(result)
     battleEnded = true
     battleResult = result
 
