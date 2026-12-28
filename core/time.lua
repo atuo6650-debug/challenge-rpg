@@ -17,8 +17,8 @@ M.SECONDS_PER_DAY = 86400
 M.SECONDS_PER_TICK = 10
 
 -- 戦闘中に共通tickを進める現実時間の間隔（秒）。
--- 既存処理との互換性のため、最低速度の値を維持する。
-M.REAL_SECONDS_PER_TICK = 0.5
+-- 最低速度の値を設定する。
+M.REAL_SECONDS_PER_TICK = 0.4
 
 -- 戦闘速度ごとの現実時間の間隔。
 -- 1 = 最低速度
@@ -26,10 +26,10 @@ M.REAL_SECONDS_PER_TICK = 0.5
 -- 3 = さらに速い
 -- 4 = 最高速度
 local realSecondsPerTickBySpeed = {
-    [1] = 0.5,
-    [2] = 0.25,
-    [3] = 1 / 6,
-    [4] = 0.125
+    [1] = 0.4,
+    [2] = 0.2,
+    [3] = 0.1,
+    [4] = 0.05
 }
 
 -- 戦闘速度レベルからtick間隔を取得する。
