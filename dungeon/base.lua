@@ -7,6 +7,7 @@ local menu = require("ui.menu")
 local town = require("town.town")
 local state = require("core.state")
 local time = require("core.time")
+local inputNotice = require("ui.input_notice")
 local transition = require("core.transition")
 local scene = require("core.scene")
 local dungeonData = require("data.dungeon")
@@ -232,6 +233,7 @@ local function startBattle(enemyActor)
             enemyActor.alive = false
             mode = "dungeon"
         elseif result == "You Lose" then
+            mode = "town"
             scene.change("town", currentDistrict, player.unit, "defeat")
         end
 
@@ -367,10 +369,48 @@ function M.load(targetId)
     mode = "dungeon"
 end
 
+-- 味方のHPを確認し、必要なら戦闘速度を最低速度に変更する。
+local function checkHpAutoSlowdown()
+    local speedLevel = state.getBattleSetting("battleSpeedLevel")
+
+    -- すでに最低速度なら変更しない。
+    if speedLevel <= 1 then
+        return
+    end
+
+    local threshold = state.getBattleSetting(
+        "hpAutoSlowdownThreshold"
+    )
+
+    local allies = battle.getAllies()
+
+    -- 味方のうち1人でも基準以下なら最低速度に変更する。
+    for _, ally in ipairs(allies) do
+        if ally.maxhp
+            and ally.maxhp > 0
+            and ally.hp <= ally.maxhp * threshold / 100
+        then
+            state.setBattleSetting("battleSpeedLevel", 1)
+
+            inputNotice.showMessage(
+                "HP低下により戦闘速度を最低速度に変更しました"
+            )
+
+            return
+        end
+    end
+end
+
 -- 共通tickを1回進め、戦闘と世界時間を同期させる。
 -- 1 tick = time.SECONDS_PER_TICK 秒。世界時間はここで一度だけ加算する。
 local function updateBattleTick()
     battle.updateTick()
+
+    -- 戦闘が継続している場合だけHPを確認する。
+    if mode == "battle" then
+        checkHpAutoSlowdown()
+    end
+
     state.advanceWorldTime(time.ticksToSeconds(1))
 
     -- 戦闘中もダンジョン内の敵シンボルは36共通tickごとに1歩進む。
@@ -397,12 +437,24 @@ function M.update(dt)
     if mode == "town" then return end
 
     if mode == "battle" then
-        -- フレームごとではなく、現実時間0.5秒ごとに共通tickを進める。
+        -- 選択中の戦闘速度に応じて、現実時間のtick間隔を決める。
         tickAccumulator = tickAccumulator + dt
-        while tickAccumulator >= time.REAL_SECONDS_PER_TICK and mode == "battle" do
-            tickAccumulator = tickAccumulator - time.REAL_SECONDS_PER_TICK
+
+        local tickInterval = time.getRealSecondsPerTick(
+            state.getBattleSetting("battleSpeedLevel")
+        )
+
+        while tickAccumulator >= tickInterval and mode == "battle" do
+            tickAccumulator = tickAccumulator - tickInterval
+
             updateBattleTick()
+
+            -- HP自動減速が発生した場合も、次のtickから新しい間隔を使う。
+            tickInterval = time.getRealSecondsPerTick(
+                state.getBattleSetting("battleSpeedLevel")
+            )
         end
+
         return
     end
 
