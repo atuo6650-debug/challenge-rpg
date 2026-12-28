@@ -24,10 +24,10 @@ local touchSettings = {
 -- バトル設定。
 -- シーンや戦闘を切り替えても設定値を維持する。
 -- battleSpeedLevel:
---   1 = 最低速度（0.5秒ごとに1 tick）
---   2 = 速い（0.25秒ごとに1 tick）
---   3 = さらに速い（約0.167秒ごとに1 tick）
---   4 = 最高速度（0.125秒ごとに1 tick）
+--   1 = 最低速度（0.4秒ごとに1 tick）
+--   2 = 速い（0.2秒ごとに1 tick）
+--   3 = さらに速い（0.1秒ごとに1 tick）
+--   4 = 最高速度（0.05秒ごとに1 tick）
 local battleSettings = {
     battleSpeedLevel = 1,
     hpAutoSlowdownThreshold = 20
