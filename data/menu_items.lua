@@ -1,4 +1,4 @@
--- data/menu_items.lua
+/-- data/menu_items.lua
 -- 全メニュー項目の定義を管理する。
 --
 -- このファイルには実行処理を書かない。
