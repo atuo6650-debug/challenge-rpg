@@ -36,6 +36,11 @@ local function returnToWorldMap()
     return false
 end
 
+-- 共通メニューから呼び出す、ワールドマップへの帰還処理。
+function M.returnToWorldMap()
+    return returnToWorldMap()
+end
+
 -- シーン開始時の処理。
 function M.load(targetId)
     currentDungeonId = targetId
@@ -52,18 +57,9 @@ end
 -- キー入力。
 function M.keypressed(key)
     -- 共通メニューが開いている場合は、
-    -- メニュー側で入力を処理する。
+    -- メニュー側で入力と処理を完結させる。
     if menu.isOpen() then
         menu.keypressed(key)
-
-        local selectedId = menu.takeSelection()
-
-        -- ワールドマップへ戻る。
-        if selectedId == "return_world" then
-            return returnToWorldMap()
-        end
-
-        -- メニュー表示中は退出先選択を行わない。
         return true
     end
 

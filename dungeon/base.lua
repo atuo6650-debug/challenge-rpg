@@ -326,6 +326,24 @@ local function returnToWorldMap()
     return false
 end
 
+-- 共通メニューから呼び出す、町への帰還処理。
+function M.returnToTown()
+    if not player or not player.unit or not currentDistrict then
+        return false
+    end
+
+    return scene.change(
+        "town",
+        currentDistrict,
+        player.unit
+    )
+end
+
+-- 共通メニューから呼び出す、ワールドマップへの帰還処理。
+function M.returnToWorldMap()
+    return returnToWorldMap()
+end
+
 function M.load(targetId)
     -- シーン読み込み時に共通メニューを閉じる。
     menu.close()
@@ -479,23 +497,9 @@ function M.keypressed(key)
         return
     end
 
-    -- メニューが開いている間は、メニュー側で入力を処理する。
+    -- メニューが開いている間は、メニュー側で入力と処理を完結させる。
     if menu.isOpen() then
         menu.keypressed(key)
-
-        -- 選択結果をIDで受け取り、ダンジョン側で実行する。
-        local selectedId = menu.takeSelection()
-
-        if selectedId == "return_town" then
-            scene.change("town", currentDistrict, player.unit)
-            return
-        end
-
-        if selectedId == "return_world" then
-            returnToWorldMap()
-            return
-        end
-
         return
     end
 

@@ -8,6 +8,7 @@ local game = require("core.game")
 local input = require("core.input")
 local state = require("core.state")
 local menu = require("ui.menu")
+local menuActions = require("core.menu_actions")
 local touchControls = require("ui.touch_controls")
 local inputNotice = require("ui.input_notice")
 
@@ -21,7 +22,35 @@ function love.load()
     assert(scene.register("dungeon", dungeon))
     assert(scene.register("final_dungeon", finalDungeon))
     assert(scene.register("town", town))
+    -- 通常ダンジョンから町へ戻る処理を登録する。
+    assert(menuActions.register("return_town", function()
+        if scene.getCurrentId() ~= "dungeon" then
+            return false, "unsupported_scene"
+        end
 
+        return dungeon.returnToTown()
+    end))
+
+    -- 現在のシーンに応じたワールドマップへの帰還処理を登録する。
+    assert(menuActions.register("return_world", function(context)
+        local sceneId = scene.getCurrentId()
+
+        if type(context) == "table" and context.sceneId then
+            sceneId = context.sceneId
+        end
+
+        if sceneId == "dungeon" then
+            return dungeon.returnToWorldMap()
+
+        elseif sceneId == "final_dungeon" then
+            return finalDungeon.returnToWorldMap()
+
+        elseif sceneId == "town" then
+            return town.leaveTown()
+        end
+
+        return false, "unsupported_scene"
+    end))
     -- シーン切り替え時の状態クリアを登録する。
     assert(scene.registerTransitionCallback(function()
         -- キー・タッチの押下状態をクリアする。
