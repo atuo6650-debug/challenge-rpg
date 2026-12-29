@@ -108,7 +108,11 @@ local function leaveTown()
     return success
 end
 
--- 拠点シーンのキー入力処理。
+-- 共通メニューから呼び出す、ワールドマップへの帰還処理。
+function M.leaveTown()
+    return leaveTown()
+end
+
 -- 拠点シーンのキー入力処理。
 function M.keypressed(key)
     -- メニューが開いている場合は、メニュー操作を優先する。
