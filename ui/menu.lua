@@ -144,6 +144,9 @@ local function executeItem(item, direction)
 
         elseif result.type == "back_to_main" then
             returnToMainMenu()
+
+        elseif result.type == "show_notice" then
+            inputNotice.showMessage(result.message)
         end
     end
 
