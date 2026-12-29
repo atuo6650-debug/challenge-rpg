@@ -53,6 +53,11 @@ function love.load()
 
         return false, "unsupported_scene"
     end))
+    -- ゲーム中メニューからメイン画面へ移動する処理を登録する。
+    assert(menuActions.register("return_main_menu", function()
+        return scene.change("main_menu")
+    end))
+    
     -- シーン切り替え時の状態クリアを登録する。
     assert(scene.registerTransitionCallback(function()
         -- キー・タッチの押下状態をクリアする。
