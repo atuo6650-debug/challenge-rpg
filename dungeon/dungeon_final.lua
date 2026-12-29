@@ -36,6 +36,11 @@ local function returnToWorldMap()
     return false
 end
 
+-- 共通メニューから呼び出す、ワールドマップへの帰還処理。
+function M.returnToWorldMap()
+    return returnToWorldMap()
+end
+
 -- シーン開始時の処理。
 function M.load(targetId)
     currentDungeonId = targetId
