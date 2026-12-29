@@ -497,22 +497,11 @@ function M.keypressed(key)
         return
     end
 
-    -- メニューが開いている間は、メニュー側で入力を処理する。
+    -- メニューが開いている間は、メニュー側で入力と処理を完結させる。
     if menu.isOpen() then
         menu.keypressed(key)
-
-        -- 選択結果をIDで受け取り、ダンジョン側で実行する。
-        local selectedId = menu.takeSelection()
-
-        if selectedId == "return_town" then
-            scene.change("town", currentDistrict, player.unit)
-            return
-        end
-
-        if selectedId == "return_world" then
-            returnToWorldMap()
-            return
-        end
+        return
+    end
 
         return
     end
