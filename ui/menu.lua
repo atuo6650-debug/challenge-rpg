@@ -244,7 +244,13 @@ function M.keypressed(key)
 
         -- 設定画面では共通アクション処理へ渡す。
         if currentPage ~= "main" then
-            executeItem(item)
+            local success = executeItem(item)
+
+            -- メイン画面への移動が成功した場合は閉じる。
+            if success and item.action == "return_main_menu" then
+                M.close()
+            end
+
             return true
         end
 
@@ -334,20 +340,27 @@ function M.draw(totalSeconds)
     love.graphics.setColor(1, 1, 1, 1)
     love.graphics.rectangle("line", x, y, width, height)
 
-    -- タイトル
-    if currentPage ~= "main" then
-        local page = menuData.pages[currentPage]
+    -- タイトルと現在のページ情報
+    local page = nil
 
-        love.graphics.print(
-            page and page.title or "メニュー",
+    if currentPage ~= "main" then
+        page = menuData.pages[currentPage]
+    end
+
+    love.graphics.print(
+        page and page.title or "メニュー",
+        x + 16,
+        y + 14
+    )
+
+    -- ページの説明文
+    if page and type(page.description) == "string" then
+        love.graphics.printf(
+            page.description,
             x + 16,
-            y + 14
-        )
-    else
-        love.graphics.print(
-            "メニュー",
-            x + 16,
-            y + 14
+            y + 48,
+            width - 32,
+            "left"
         )
     end
 
