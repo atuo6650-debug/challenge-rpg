@@ -23,6 +23,13 @@ M.items = {
         action = "return_world"
     },
 
+    main_menu = {
+        id = "main_menu",
+        label = "メイン画面へ移動",
+        action = "open_page",
+        targetPage = "main_menu_confirm"
+    },
+
     touch_settings = {
         id = "touch_settings",
         label = "タッチ操作設定",
@@ -79,6 +86,19 @@ M.items = {
         label = "戻る",
         action = "back_to_main"
     }
+
+    confirm_main_menu = {
+        id = "confirm_main_menu",
+        label = "メイン画面へ移動する",
+        action = "return_main_menu"
+    },
+
+    cancel_main_menu = {
+        id = "cancel_main_menu",
+        label = "キャンセル",
+        action = "back_to_main"
+    },
+    
 }
 
 -- 設定画面の構成
@@ -101,6 +121,15 @@ M.pages = {
             "back"
         }
     }
+    main_menu_confirm = {
+        title = "メイン画面へ移動",
+        description = "未保存の進行状況は失われます。",
+        itemIds = {
+            "confirm_main_menu",
+            "cancel_main_menu"
+        }
+    },
+    
 }
 
 -- 戦闘速度の表示名
