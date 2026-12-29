@@ -1,103 +1,17 @@
 
 -- ui/menu.lua
--- 共通メニューの表示、選択、項目登録を担当する。
--- ゲーム処理やシーン切り替え処理は行わない。
+-- 共通メニューの表示と入力を担当する。
+-- メニュー項目の定義は data/menu_items.lua、
+-- シーンごとの構成は data/scene_menus.lua で管理する。
+-- 設定変更は core/menu_actions.lua に委任する。
 
 local timeUi = require("ui.time")
 local state = require("core.state")
+local menuData = require("data.menu_items")
+local sceneMenus = require("data.scene_menus")
+local menuActions = require("core.menu_actions")
 
 local M = {}
-
--- 全メニュー項目の登録。
--- 配列の順番が基本表示順になる。
--- 各項目のIDと表示名はここだけで管理する。
-local registeredItems = {
-    {
-        id = "return_town",
-        label = "拠点へ戻る"
-    },
-    {
-        id = "return_world",
-        label = "ワールドマップへ戻る"
-    },
-    {
-        id = "touch_settings",
-        label = "タッチ操作設定"
-    },
-    {
-        id = "battle_settings",
-        label = "バトル設定"
-    }
-}
-
--- 各シーンで表示する項目のID。
-local visibleItemIdsByScene = {
-    world = {
-        touch_settings = true,
-        battle_settings = true
-    },
-
-    dungeon = {
-        return_town = true,
-        return_world = true,
-        touch_settings = true,
-        battle_settings = true
-    },
-
-    final_dungeon = {
-        return_world = true,
-        touch_settings = true,
-        battle_settings = true
-    },
-
-    town = {
-        return_world = true,
-        touch_settings = true,
-        battle_settings = true
-    }
-}
-
--- タッチ操作設定の項目。
--- 設定値そのものは core/state.lua で管理する。
-local touchSettingItems = {
-    {
-        id = "holdMovement",
-        label = "長押し移動"
-    },
-    {
-        id = "showButtons",
-        label = "タッチボタン表示"
-    },
-    {
-        id = "back",
-        label = "戻る"
-    }
-}
-
--- バトル設定の項目。
--- 設定値そのものは core/state.lua で管理する。
-local battleSettingItems = {
-    {
-        id = "battleSpeedLevel",
-        label = "戦闘速度"
-    },
-    {
-        id = "hpAutoSlowdownThreshold",
-        label = "HP自動減速基準"
-    },
-    {
-        id = "back",
-        label = "戻る"
-    }
-}
-
--- 戦闘速度ごとの表示名。
-local battleSpeedLabels = {
-    [1] = "最低（0.4秒）",
-    [2] = "速い（0.2秒）",
-    [3] = "さらに速い（0.1秒）",
-    [4] = "最高（0.05秒）"
-}
 
 local menuOpen = false
 local currentSceneId = nil
@@ -112,16 +26,18 @@ local currentPage = "main"
 
 -- 指定シーンで表示する項目を取得する。
 function M.getItems(sceneId)
-    local visibleIds = visibleItemIdsByScene[sceneId]
+    local itemIds = sceneMenus.scenes[sceneId]
 
-    if not visibleIds then
+    if not itemIds then
         return {}
     end
 
     local items = {}
 
-    for _, item in ipairs(registeredItems) do
-        if visibleIds[item.id] then
+    for _, itemId in ipairs(itemIds) do
+        local item = menuData.items[itemId]
+
+        if item then
             table.insert(items, item)
         end
     end
@@ -131,15 +47,27 @@ end
 
 -- 現在の画面に表示する項目を取得する。
 local function getCurrentItems()
-    if currentPage == "touch_settings" then
-        return touchSettingItems
+    if currentPage == "main" then
+        return M.getItems(currentSceneId)
     end
 
-    if currentPage == "battle_settings" then
-        return battleSettingItems
+    local page = menuData.pages[currentPage]
+
+    if not page then
+        return {}
     end
 
-    return M.getItems(currentSceneId)
+    local items = {}
+
+    for _, itemId in ipairs(page.itemIds) do
+        local item = menuData.items[itemId]
+
+        if item then
+            table.insert(items, item)
+        end
+    end
+
+    return items
 end
 
 -- メニューが開いているか取得する。
@@ -153,7 +81,7 @@ function M.open(sceneId)
         return false
     end
 
-    if not visibleItemIdsByScene[sceneId] then
+    if not sceneMenus.scenes[sceneId] then
         return false
     end
 
@@ -198,64 +126,36 @@ local function returnToMainMenu()
     selectedIndex = 1
 end
 
--- タッチ操作設定を決定する。
-local function selectTouchSetting(item)
-    if item.id == "back" then
-        returnToMainMenu()
-        return
+-- メニューアクションを実行する。
+-- 設定画面の切り替え指示を受け取って反映する。
+local function executeItem(item, direction)
+    if not item then
+        return false
     end
 
-    local value = state.getTouchSetting(item.id)
+    local success, result = menuActions.execute(
+        item.id,
+        nil,
+        direction
+    )
 
-    if type(value) == "boolean" then
-        local changed = state.setTouchSetting(item.id, not value)
+    if not success then
+        return false
+    end
 
-        if changed
-            and item.id == "holdMovement"
-            and value == true then
+    if type(result) == "table" then
+        if result.type == "open_page" then
+            if menuData.pages[result.page] then
+                currentPage = result.page
+                selectedIndex = 1
+            end
 
-            local notice = require("ui.input_notice")
-            notice.showMessage("連続移動を無効にしました。")
+        elseif result.type == "back_to_main" then
+            returnToMainMenu()
         end
     end
-end
 
--- バトル設定の値を左右キーで変更する。
-local function changeBattleSetting(item, direction)
-    if item.id == "battleSpeedLevel" then
-        local value = state.getBattleSetting(item.id)
-
-        if type(value) ~= "number" then
-            return
-        end
-
-        value = value + direction
-
-        if value < 1 then
-            value = 4
-        elseif value > 4 then
-            value = 1
-        end
-
-        state.setBattleSetting(item.id, value)
-
-    elseif item.id == "hpAutoSlowdownThreshold" then
-        local value = state.getBattleSetting(item.id)
-
-        if type(value) ~= "number" then
-            return
-        end
-
-        value = value + (direction * 5)
-
-        if value < 5 then
-            value = 45
-        elseif value > 45 then
-            value = 5
-        end
-
-        state.setBattleSetting(item.id, value)
-    end
+    return true
 end
 
 -- メニューのキー入力を処理する。
@@ -274,8 +174,7 @@ function M.keypressed(key)
     -- Escapeでは設定画面から戻る。
     -- 通常メニューの場合は閉じる。
     if key == "escape" then
-        if currentPage == "touch_settings"
-            or currentPage == "battle_settings" then
+        if currentPage ~= "main" then
             returnToMainMenu()
         else
             M.close()
@@ -319,8 +218,8 @@ function M.keypressed(key)
         if key == "left" or key == "a" then
             local item = items[selectedIndex]
 
-            if item and item.id ~= "back" then
-                changeBattleSetting(item, -1)
+            if item and item.action == "adjust_battle_setting" then
+                executeItem(item, -1)
             end
 
             return true
@@ -329,8 +228,8 @@ function M.keypressed(key)
         if key == "right" or key == "d" then
             local item = items[selectedIndex]
 
-            if item and item.id ~= "back" then
-                changeBattleSetting(item, 1)
+            if item and item.action == "adjust_battle_setting" then
+                executeItem(item, 1)
             end
 
             return true
@@ -348,36 +247,20 @@ function M.keypressed(key)
             return true
         end
 
-        -- タッチ操作設定画面。
-        if currentPage == "touch_settings" then
-            selectTouchSetting(item)
+        -- 設定画面では共通アクション処理へ渡す。
+        if currentPage ~= "main" then
+            executeItem(item)
             return true
         end
 
-        -- バトル設定画面。
-        if currentPage == "battle_settings" then
-            if item.id == "back" then
-                returnToMainMenu()
-            end
-
+        -- 通常メニューの設定画面を開く。
+        if item.action == "open_page" then
+            executeItem(item)
             return true
         end
 
-        -- 通常メニューからタッチ操作設定画面へ移動。
-        if item.id == "touch_settings" then
-            currentPage = "touch_settings"
-            selectedIndex = 1
-            return true
-        end
-
-        -- 通常メニューからバトル設定画面へ移動。
-        if item.id == "battle_settings" then
-            currentPage = "battle_settings"
-            selectedIndex = 1
-            return true
-        end
-
-        -- 既存のシーン固有項目。
+        -- シーン固有項目は選択IDをシーン側へ渡す。
+        -- 実際の共通実行処理への移行は次の段階で行う。
         selectedId = item.id
         M.close()
 
@@ -393,12 +276,12 @@ local function getItemLabel(item)
         return item.label
     end
 
-    if item.id == "back" then
+    if item.action == "back_to_main" then
         return item.label
     end
 
-    if currentPage == "touch_settings" then
-        local value = state.getTouchSetting(item.id)
+    if item.action == "toggle_touch_setting" then
+        local value = state.getTouchSetting(item.settingKey)
         local settingText = "OFF"
 
         if value == true then
@@ -408,18 +291,19 @@ local function getItemLabel(item)
         return item.label .. "：" .. settingText
     end
 
-    if currentPage == "battle_settings" then
-        if item.id == "battleSpeedLevel" then
-            local value = state.getBattleSetting(item.id)
-            local settingText = battleSpeedLabels[value] or "不明"
+    if item.action == "adjust_battle_setting" then
+        local value = state.getBattleSetting(item.settingKey)
+
+        if item.settingKey == "battleSpeedLevel" then
+            local settingText =
+                menuData.battleSpeedLabels[value] or "不明"
 
             return item.label .. "：< " .. settingText .. " >"
         end
 
-        if item.id == "hpAutoSlowdownThreshold" then
-            local value = state.getBattleSetting(item.id)
-
-            return item.label .. "：< " .. tostring(value) .. "% >"
+        if item.settingKey == "hpAutoSlowdownThreshold" then
+            return item.label .. "：< "
+                .. tostring(value) .. "% >"
         end
     end
 
@@ -453,15 +337,11 @@ function M.draw(totalSeconds)
     love.graphics.rectangle("line", x, y, width, height)
 
     -- タイトル
-    if currentPage == "touch_settings" then
+    if currentPage ~= "main" then
+        local page = menuData.pages[currentPage]
+
         love.graphics.print(
-            "タッチ操作設定",
-            x + 16,
-            y + 14
-        )
-    elseif currentPage == "battle_settings" then
-        love.graphics.print(
-            "バトル設定",
+            page and page.title or "メニュー",
             x + 16,
             y + 14
         )
