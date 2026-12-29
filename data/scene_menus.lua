@@ -12,7 +12,8 @@ M.scenes = {
     -- ワールドマップ
     world = {
         "touch_settings",
-        "battle_settings"
+        "battle_settings",
+        "main_menu"
     },
 
     -- 通常ダンジョン
