@@ -503,9 +503,6 @@ function M.keypressed(key)
         return
     end
 
-        return
-    end
-
     -- Mキーまたはタッチ操作のMENUボタンでメニューを開く。
     if key == "m" then
         menu.toggle("dungeon")
