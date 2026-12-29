@@ -326,6 +326,24 @@ local function returnToWorldMap()
     return false
 end
 
+-- 共通メニューから呼び出す、町への帰還処理。
+function M.returnToTown()
+    if not player or not player.unit or not currentDistrict then
+        return false
+    end
+
+    return scene.change(
+        "town",
+        currentDistrict,
+        player.unit
+    )
+end
+
+-- 共通メニューから呼び出す、ワールドマップへの帰還処理。
+function M.returnToWorldMap()
+    return returnToWorldMap()
+end
+
 function M.load(targetId)
     -- シーン読み込み時に共通メニューを閉じる。
     menu.close()
