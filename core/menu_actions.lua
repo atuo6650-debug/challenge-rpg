@@ -53,10 +53,13 @@ local function toggleTouchSetting(item)
         return false, "setting_update_failed"
     end
 
-    -- 長押し移動を無効にした場合は通知する。
+    -- 長押し移動を無効にした場合は、
+    -- 通知内容をUI側へ返す。
     if settingKey == "holdMovement" and value == true then
-        local notice = require("ui.input_notice")
-        notice.showMessage("連続移動を無効にしました。")
+        return true, {
+            type = "show_notice",
+            message = "連続移動を無効にしました。"
+        }
     end
 
     return true

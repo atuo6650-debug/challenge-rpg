@@ -10,6 +10,7 @@ local state = require("core.state")
 local menuData = require("data.menu_items")
 local sceneMenus = require("data.scene_menus")
 local menuActions = require("core.menu_actions")
+local inputNotice = require("ui.input_notice")
 
 local M = {}
 
