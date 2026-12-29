@@ -16,7 +16,6 @@ local M = {}
 local menuOpen = false
 local currentSceneId = nil
 local selectedIndex = 1
-local selectedId = nil
 
 -- 現在表示しているメニュー画面。
 -- main: 通常メニュー
@@ -88,7 +87,6 @@ function M.open(sceneId)
     currentSceneId = sceneId
     currentPage = "main"
     selectedIndex = 1
-    selectedId = nil
     menuOpen = true
 
     return true
@@ -111,15 +109,6 @@ function M.toggle(sceneId)
     return M.open(sceneId)
 end
 
--- 選択結果を取得する。
--- 取得後は結果を消去し、重複処理を防ぐ。
-function M.takeSelection()
-    local result = selectedId
-    selectedId = nil
-
-    return result
-end
-
 -- 通常メニューへ戻る。
 local function returnToMainMenu()
     currentPage = "main"
@@ -135,7 +124,9 @@ local function executeItem(item, direction)
 
     local success, result = menuActions.execute(
         item.id,
-        nil,
+        {
+            sceneId = currentSceneId
+        },
         direction
     )
 
@@ -259,10 +250,13 @@ function M.keypressed(key)
             return true
         end
 
-        -- シーン固有項目は選択IDをシーン側へ渡す。
-        -- 実際の共通実行処理への移行は次の段階で行う。
-        selectedId = item.id
-        M.close()
+        -- シーン固有項目も共通アクション処理で実行する。
+        -- 実行に失敗した場合はメニューを開いたままにする。
+        local success = executeItem(item)
+
+        if success then
+            M.close()
+        end
 
         return true
     end
