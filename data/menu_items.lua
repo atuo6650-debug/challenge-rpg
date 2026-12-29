@@ -85,7 +85,7 @@ M.items = {
         id = "back",
         label = "戻る",
         action = "back_to_main"
-    }
+    },
 
     confirm_main_menu = {
         id = "confirm_main_menu",
@@ -120,7 +120,7 @@ M.pages = {
             "hpAutoSlowdownThreshold",
             "back"
         }
-    }
+    },
     main_menu_confirm = {
         title = "メイン画面へ移動",
         description = "未保存の進行状況は失われます。",
