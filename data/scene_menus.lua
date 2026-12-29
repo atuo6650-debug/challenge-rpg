@@ -12,7 +12,8 @@ M.scenes = {
     -- ワールドマップ
     world = {
         "touch_settings",
-        "battle_settings"
+        "battle_settings",
+        "main_menu"
     },
 
     -- 通常ダンジョン
@@ -20,21 +21,24 @@ M.scenes = {
         "return_town",
         "return_world",
         "touch_settings",
-        "battle_settings"
+        "battle_settings",
+        "main_menu"
     },
 
     -- 最終ダンジョン
     final_dungeon = {
         "return_world",
         "touch_settings",
-        "battle_settings"
+        "battle_settings",
+        "main_menu"
     },
 
     -- 町
     town = {
         "return_world",
         "touch_settings",
-        "battle_settings"
+        "battle_settings",
+        "main_menu"
     }
 }
 

@@ -4,7 +4,7 @@
 -- 更新・描画は現在のシーンへ受け渡す。
 
 local scene = require("core.scene")
-local game = require("core.game")
+
 local input = require("core.input")
 local state = require("core.state")
 local menu = require("ui.menu")
@@ -16,8 +16,10 @@ local world = require("field.world")
 local dungeon = require("dungeon.base")
 local finalDungeon = require("dungeon.dungeon_final")
 local town = require("town.town")
+local mainMenuScene = require("core.main_menu_scene")
 
 function love.load()
+    assert(scene.register("main_menu", mainMenuScene))
     assert(scene.register("world", world))
     assert(scene.register("dungeon", dungeon))
     assert(scene.register("final_dungeon", finalDungeon))
@@ -51,6 +53,11 @@ function love.load()
 
         return false, "unsupported_scene"
     end))
+    -- ゲーム中メニューからメイン画面へ移動する処理を登録する。
+    assert(menuActions.register("return_main_menu", function()
+        return scene.change("main_menu")
+    end))
+    
     -- シーン切り替え時の状態クリアを登録する。
     assert(scene.registerTransitionCallback(function()
         -- キー・タッチの押下状態をクリアする。
@@ -64,10 +71,8 @@ function love.load()
         inputNotice.clear()
     end))
 
-    -- ゲーム起動時にニューゲームを開始する。
-    game.newGame()
-
-    assert(scene.change("world"))
+    -- 起動時はメイン画面を表示する。
+    assert(scene.change("main_menu"))
 end
 
 function love.update(dt)
