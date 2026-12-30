@@ -423,16 +423,6 @@ end
 
 -- ワールドマップの地形をランダム生成する。
 
--- 次回の地形変更方向
-local nextTerrainDirection =
-    save.loadNextTerrainDirection()
-
--- 次回の地形変更方向を取得する
-function M.getNextTerrainDirection()
-    return nextTerrainDirection
-end
-
-
 -- 最後に使用した地形変更方向
 local lastTerrainDirection =
     save.loadLastTerrainDirection()
