@@ -95,7 +95,7 @@ function M.saveLastTerrainDirection(direction)
 end
 
 -- 最後に使用した地形変更方向の記録を消去する。
--- 他の保存項目を消さないよう、保存ファイル自体は削除しない。
+-- 現在の保存形式では world 内の地形変更方向だけを管理する。
 function M.clearLastTerrainDirection()
     local content = string.format(
         '{\n  "formatVersion": %d,\n  "world": {}\n}\n',
