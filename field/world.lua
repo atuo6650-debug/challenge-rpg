@@ -10,6 +10,7 @@ local transition = require("core.transition")
 local scene = require("core.scene")
 local worldMapData = require("data.world_map")
 local save = require("save.save")
+local random = require("util.random")
 local menu = require("ui.menu")
 local state = require("core.state")
 
@@ -491,7 +492,77 @@ end
 -- 生成した配置をダンジョンデータへ反映する。
 dungeonData.placements = placements
 
+-- ニューゲーム開始時にワールドマップを初期化する。
+-- 地形、通常ダンジョン配置、開始拠点を新しく抽選する。
+--
+-- 成功: true, 選択した拠点
+-- 失敗: false, エラー理由
+function M.resetForNewGame()
+    -- 新しい地形マップを生成する。
+    local newTerrainMap = worldMapData.createFixedMap({
+        width = M.MAP_WIDTH,
+        height = M.MAP_HEIGHT,
 
+        isRoad = isRoad,
+        isBase = M.isBase,
+        isFinalDungeon = M.isFinalDungeon,
+
+        finalDungeon = dungeonData.getPlacement("final")
+    })
+
+    if type(newTerrainMap) ~= "table"
+        or #newTerrainMap == 0 then
+        return false, "terrain_generation_failed"
+    end
+
+    -- 新しい地形に合わせて通常ダンジョンを配置する。
+    local newPlacements, placementError =
+        dungeonData.createRandomPlacements(
+            newTerrainMap,
+            {
+                width = M.MAP_WIDTH,
+                height = M.MAP_HEIGHT,
+
+                isRoad = isRoad,
+                isBase = M.isBase,
+                isFinalDungeon = M.isFinalDungeon,
+
+                finalDungeon = dungeonData.getPlacement("final")
+            }
+        )
+
+    if not newPlacements then
+        return false, placementError
+    end
+
+    -- 4拠点から均等に1か所を抽選する。
+    local selectedBase = random.choice(M.bases)
+
+    if not selectedBase then
+        return false, "base_selection_failed"
+    end
+
+    -- 地形変更方向の記録を消去する。
+    local saveSuccess, saveError =
+        save.clearLastTerrainDirection()
+
+    if not saveSuccess then
+        return false, saveError
+    end
+
+    -- ここから新しいワールドデータを反映する。
+    M.terrainMap = newTerrainMap
+    dungeonData.placements = newPlacements
+
+    -- 前回の地形変更方向を内部状態からも消去する。
+    lastTerrainDirection = nil
+
+    -- 抽選した拠点を開始位置にする。
+    playerPosition.x = selectedBase.x
+    playerPosition.y = selectedBase.y
+
+    return true, selectedBase
+end
 
 
 -- 地形を変化させ、通常ダンジョンを再配置する。
