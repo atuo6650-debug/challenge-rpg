@@ -432,19 +432,35 @@ function M.getNextTerrainDirection()
     return nextTerrainDirection
 end
 
--- 次回の地形変更方向を更新して保存する
-function M.setNextTerrainDirection(direction)
+
+-- 最後に使用した地形変更方向
+local lastTerrainDirection =
+    save.loadLastTerrainDirection()
+
+-- 次に使用する地形変更方向を取得する。
+-- 初回は east_west、その後は交互に切り替える。
+function M.getNextTerrainDirection()
+    if lastTerrainDirection == "east_west" then
+        return "north_south"
+    end
+
+    return "east_west"
+end
+
+-- 最後に使用した地形変更方向を保存する。
+function M.setLastTerrainDirection(direction)
     local success, message =
-        save.saveNextTerrainDirection(direction)
+        save.saveLastTerrainDirection(direction)
 
     if not success then
         return false, message
     end
 
-    nextTerrainDirection = direction
+    lastTerrainDirection = direction
 
     return true
 end
+
 
 -- 街道・拠点・ラストダンジョンは固定する。
 M.terrainMap = worldMapData.createFixedMap({
@@ -487,21 +503,25 @@ dungeonData.placements = placements
 
 
 
+
 -- 地形を変化させ、通常ダンジョンを再配置する。
 -- ラストダンジョンのクリア処理から呼び出す予定。
 --
 -- 成功: true, 変更されたタイル数
 -- 失敗: false, エラー理由
 function M.changeTerrainAndRepositionDungeons()
+    -- 今回使用する方向を取得する。
+    local direction = M.getNextTerrainDirection()
+
     -- 現在の地形を使って、変化後の地形を作成する。
-    local changedMap, followingDirection, changedCount =
+    local changedMap, _, changedCount =
         worldMapData.changeTerrain(
             M.terrainMap,
             {
                 width = M.MAP_WIDTH,
                 height = M.MAP_HEIGHT,
 
-                direction = nextTerrainDirection,
+                direction = direction,
                 maxChangedTiles = 100,
 
                 isRoad = isRoad,
@@ -511,6 +531,10 @@ function M.changeTerrainAndRepositionDungeons()
                 finalDungeon = dungeonData.getPlacement("final")
             }
         )
+
+    if not changedMap then
+        return false, "terrain_change_failed"
+    end
 
     -- 変化後の地形に合わせて通常ダンジョンを再配置する。
     local newPlacements, placementError =
@@ -533,9 +557,9 @@ function M.changeTerrainAndRepositionDungeons()
         return false, placementError
     end
 
-    -- 次回の地形変更方向を先に保存する。
+    -- 使用した方向を保存する。
     local saveSuccess, saveError =
-        M.setNextTerrainDirection(followingDirection)
+        M.setLastTerrainDirection(direction)
 
     if not saveSuccess then
         return false, saveError
@@ -547,6 +571,7 @@ function M.changeTerrainAndRepositionDungeons()
 
     return true, changedCount
 end
+
 
 
 -- 固定場所の種類を取得する
