@@ -28,7 +28,12 @@ end
 local function selectItem()
     if selectedIndex == 1 then
         -- ニューゲーム
-        game.newGame()
+        local success = game.newGame()
+
+        if not success then
+            message = "ニューゲームの開始に失敗しました。"
+            return true
+        end
 
         -- ワールドマップへ移動する
         return scene.change("world")

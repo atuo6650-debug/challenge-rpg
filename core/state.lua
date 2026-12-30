@@ -101,6 +101,16 @@ function M.setPlayerUnit(unit)
     playerUnit = unit
 end
 
+--- ニューゲーム開始時にゲーム進行状態を初期化する。
+-- 設定メニューで変更した設定は維持する。
+function M.resetProgress()
+    -- 世界時間を初期値に戻す。
+    M.worldTime.totalSeconds = 0
+
+    -- プレイヤー情報を初期化する。
+    playerUnit = nil
+end
+
 --- 世界時間を進める
 -- @param seconds 進める秒数
 function M.advanceWorldTime(seconds)
